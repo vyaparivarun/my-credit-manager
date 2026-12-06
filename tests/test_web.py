@@ -51,7 +51,13 @@ def test_bad_inputs(client):
     assert client.post("/api/cases", files=[big]).status_code == 413
 
 
-def test_basic_auth(client, monkeypatch):
+def test_open_by_default_even_with_users_set(client, monkeypatch):
+    monkeypatch.setenv("MCM_BASIC_AUTH", "credit1:s3cret")
+    assert client.get("/").status_code == 200
+
+
+def test_basic_auth_when_switched_on(client, monkeypatch):
+    monkeypatch.setenv("MCM_REQUIRE_LOGIN", "true")
     monkeypatch.setenv("MCM_BASIC_AUTH", "credit1:s3cret")
     assert client.get("/").status_code == 401
     assert client.get("/", auth=("credit1", "wrong")).status_code == 401

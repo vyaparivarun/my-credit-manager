@@ -35,8 +35,11 @@ if os.getenv("MCM_ENABLE_MOCK_GATEWAY", "true").lower() == "true":
     app.include_router(_mock_router, prefix="/mock-gateway", include_in_schema=False)
 
 
-# Optional basic auth for the prototype: MCM_BASIC_AUTH="alice:pw1,bob:pw2". Replace with EFL SSO in production.
+# Login is OFF by default (open demo, test data only).
+# To turn it back on: MCM_REQUIRE_LOGIN=true and MCM_BASIC_AUTH="alice:pw1,bob:pw2". Use EFL SSO in production.
 def _users() -> dict[str, str]:
+    if os.getenv("MCM_REQUIRE_LOGIN", "false").lower() != "true":
+        return {}
     raw = os.getenv("MCM_BASIC_AUTH", "")
     return dict(p.split(":", 1) for p in raw.split(",") if ":" in p)
 

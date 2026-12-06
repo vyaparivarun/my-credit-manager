@@ -152,7 +152,7 @@
   <div class="bar">
     <a class="brand" href="/"><span class="dot" aria-hidden="true"></span>My Credit Manager</a>
     <span class="sub">AI first-pass credit review · Rooftop solar</span>
-    <span class="right">{{ user }}</span>
+    <span class="right">{{ "Open demo · test data" if user == "demo" else user }}</span>
   </div>
 </header>
 <main>{% block body %}{% endblock %}</main>

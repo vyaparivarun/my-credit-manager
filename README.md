@@ -12,8 +12,8 @@ the final call, and every override is logged.
 
 ## Hosted demo
 
-- **URL:** https://my-credit-manager.vercel.app (login required; user and password are in the Vercel
-  project's `MCM_BASIC_AUTH` environment variable)
+- **URL:** https://my-credit-manager.vercel.app (open, no login: test data only). To require a login again,
+  set `MCM_REQUIRE_LOGIN=true` in the Vercel project (users are in `MCM_BASIC_AUTH`) and redeploy.
 - **Deploys:** every push to `main` on this repo deploys to production on Vercel (region `bom1`, Mumbai).
 - **Storage:** cases and uploaded files go to a **private** Vercel Blob store (`my-credit-manager-cases`).
 - **Data:** fictional test data only (`MCM_SOURCES=mock`, `MCM_LLM_MODE=offline`). Real customer data
@@ -58,7 +58,7 @@ To read real PDFs and photos, copy `.env.example` to `.env` and set either:
 - `GOOGLE_GENAI_USE_VERTEXAI=true` + `GOOGLE_CLOUD_PROJECT` in **EFL's own** Google Cloud project,
   region `asia-south1` (the route for real customer data, once compliance approves).
 
-Set `MCM_BASIC_AUTH="name:password,..."` to require a login (replace with EFL SSO for production).
+Login is off by default. Set `MCM_REQUIRE_LOGIN=true` and `MCM_BASIC_AUTH="name:password,..."` to require one (use EFL SSO for production).
 
 ## Source checks: how they connect
 
