@@ -13,7 +13,7 @@ class Settings:
     # LLM: "gemini" uses Google Gemini; "offline" uses the built-in readers (demo / tests).
     llm_mode: str = os.getenv("MCM_LLM_MODE", "auto")  # auto | gemini | offline
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     # Enterprise route: Vertex AI in EFL's own Google Cloud project (recommended for real data).
     use_vertex: bool = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
     gcp_project: str | None = os.getenv("GOOGLE_CLOUD_PROJECT")

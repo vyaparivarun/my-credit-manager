@@ -16,7 +16,8 @@ the final call, and every override is logged.
   set `MCM_REQUIRE_LOGIN=true` in the Vercel project (users are in `MCM_BASIC_AUTH`) and redeploy.
 - **Deploys:** every push to `main` on this repo deploys to production on Vercel (region `bom1`, Mumbai).
 - **Storage:** cases and uploaded files go to a **private** Vercel Blob store (`my-credit-manager-cases`).
-- **Data:** fictional test data only (`MCM_SOURCES=mock`, `MCM_LLM_MODE=offline`). Real customer data
+- **Data:** fictional test data only (`MCM_SOURCES=mock`). Gemini reads uploaded documents (`MCM_LLM_MODE=gemini`,
+  `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.6-flash`): upload dummy documents only. Real customer data
   belongs on EFL's own infrastructure after IT and compliance approval. Vercel's Hobby plan is for
   non-commercial use; move to Vercel Pro or EFL hosting before any business use.
 
