@@ -1,0 +1,4 @@
+DOC_TYPE: pan_card
+name: SANJAY RAMESH PATIL
+pan: BKPPP7731Q
+dob_or_incorporation: '1981-03-09'

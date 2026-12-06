@@ -1,0 +1,10 @@
+DOC_TYPE: financials
+entity_name: Patil Engineering Works
+years:
+- fy: FY2025-26
+  turnover: 14200000
+  net_profit: 1150000
+  depreciation: 180000
+  interest: 140000
+  total_debt: 650000
+  net_worth: 3900000

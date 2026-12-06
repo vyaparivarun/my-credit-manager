@@ -1,0 +1,5 @@
+DOC_TYPE: property_proof
+owner_name: Riddhi Foods Pvt Ltd
+address: Plot 7, Sachin GIDC
+ownership: owned
+document_kind: Sale deed

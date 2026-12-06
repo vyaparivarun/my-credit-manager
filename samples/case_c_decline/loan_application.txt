@@ -1,0 +1,22 @@
+DOC_TYPE: loan_application
+applicant_name: Hitesh Mehta
+entity_name: Mehta Textile Processors
+constitution: partnership
+pan: AAJFM5520R
+gstin: 24AAJFM5520R1ZV
+loan_amount: 6000000
+tenure_months: 72
+interest_rate: 12.0
+capacity_kw: 100
+project_cost: 7500000
+borrower_contribution: 1500000
+site_address: Pandesara GIDC, Surat
+site_state: Gujarat
+epc_name: Brightline Energy
+bank_account_number: '921020045521'
+ifsc: UTIB0000456
+bureau_consent_ref: CNS-C-20261201
+aa_consent_handle: AA-C-5530
+key_persons:
+- name: Jignesh Mehta
+  role: Partner

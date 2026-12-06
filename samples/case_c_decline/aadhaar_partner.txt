@@ -1,0 +1,4 @@
+DOC_TYPE: aadhaar
+name: Hitesh Mehta
+aadhaar_last4: '9021'
+address: Athwa, Surat

@@ -1,0 +1,24 @@
+DOC_TYPE: bureau_report
+bureau: CIBIL
+name: Sanjay Ramesh Patil
+pan: BKPPP7731Q
+score: 721
+report_date: '2026-11-25'
+enquiries_6m: 8
+accounts:
+- lender: Bajaj Finance
+  type: Business loan
+  sanctioned: 1200000
+  outstanding: 650000
+  emi: 31000
+  status: active
+  max_dpd_12m: 15
+  max_dpd_ever: 15
+- lender: SBI
+  type: Credit card
+  sanctioned: 200000
+  outstanding: 60000
+  emi: 0
+  status: active
+  max_dpd_12m: 0
+  max_dpd_ever: 0

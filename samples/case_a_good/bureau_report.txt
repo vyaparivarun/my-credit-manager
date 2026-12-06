@@ -1,0 +1,32 @@
+DOC_TYPE: bureau_report
+bureau: CIBIL
+name: Shree Ambica Polymers Pvt Ltd
+pan: AAKCS4821M
+score: 782
+report_date: '2026-11-28'
+enquiries_6m: 2
+accounts:
+- lender: HDFC Bank
+  type: Term loan
+  sanctioned: 2500000
+  outstanding: 1400000
+  emi: 35000
+  status: active
+  max_dpd_12m: 0
+  max_dpd_ever: 0
+- lender: Tata Capital
+  type: Machinery loan
+  sanctioned: 1500000
+  outstanding: 700000
+  emi: 25000
+  status: active
+  max_dpd_12m: 0
+  max_dpd_ever: 0
+- lender: ICICI Bank
+  type: Cash credit
+  sanctioned: 3000000
+  outstanding: 0
+  emi: 0
+  status: closed
+  max_dpd_12m: 0
+  max_dpd_ever: 0

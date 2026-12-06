@@ -1,0 +1,8 @@
+DOC_TYPE: margin_receipt
+payer_name: Riddhi Foods Pvt Ltd
+payee_name: Sunshine Rooftop
+amount: 760000
+date: '2026-11-12'
+mode: IMPS
+utr_or_ref: KKBKI2026111200310
+paid_from_account_last4: '6604'

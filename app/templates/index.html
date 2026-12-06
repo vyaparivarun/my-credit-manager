@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block body %}
+{% if mode == "offline" %}
+<div class="banner"><b>Demo mode:</b> no Gemini key is set, so only the demo text formats in <code>samples/</code> can be read. Set <code>GEMINI_API_KEY</code> (or Vertex AI) to read real PDFs and photos. Use dummy data only until EFL IT and compliance approve.</div>
+{% endif %}
+<div class="grid g2">
+  <div class="card">
+    <h2>New loan file</h2>
+    <p class="muted small">Upload everything sales has: application, PAN, Aadhaar (masked), GST certificate, bank statement, bureau report, ITR/financials, EPC quotation, electricity bills, property proof, margin receipt. PDF, photos or Excel.</p>
+    <form method="post" action="/cases" enctype="multipart/form-data">
+      <input type="file" name="files" multiple required>
+      <p><button class="btn" type="submit">Run the credit agents</button></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Try a sample file</h2>
+    <p class="muted small">Fictional borrowers, built to show each kind of outcome.</p>
+    {% for s in samples %}
+      <form method="post" action="/cases/sample/{{ s }}" style="display:inline"><button class="btn ghost" type="submit">{{ {"case_a_good":"Good borrower","case_b_pending":"Incomplete file","case_c_decline":"Fraud pattern","case_d_tampered":"Edited documents"}.get(s, s.replace('_',' ')) }}</button></form>
+    {% endfor %}
+    <div class="grid g4" style="margin-top:16px">
+      <div class="kpi"><b>{{ stats.runs }}</b><span>files reviewed</span></div>
+      <div class="kpi"><b>{{ stats.judged }}</b><span>with a human decision</span></div>
+      <div class="kpi"><b>{{ stats.agree_pct if stats.agree_pct is not none else "–" }}{% if stats.agree_pct is not none %}%{% endif %}</b><span>human agreed with AI</span></div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <h2>Recent files</h2>
+  {% if runs %}
+  <table>
+    <tr><th>When (UTC)</th><th>Borrower</th><th>Version</th><th>AI recommendation</th><th>Grade</th><th>Docs pending</th><th>Credit decision</th></tr>
+    {% for r in runs %}
+    <tr>
+      <td class="small">{{ r.created_at[:16].replace('T',' ') }}</td>
+      <td><a href="/cases/{{ r.run_id }}">{{ r.borrower }}</a></td>
+      <td>v{{ r.version }}</td>
+      <td>{{ r.ai.replace('_',' ') }}</td>
+      <td>{{ r.grade or "–" }}</td>
+      <td>{% if r.pending %}<a href="/cases/{{ r.run_id }}/sales">{{ r.pending }}</a>{% else %}–{% endif %}</td>
+      <td>{% if r.human %}{{ r.human.replace('_',' ') }} {% if r.agrees %}✓{% else %}✗ override{% endif %}{% else %}<span class="muted">awaiting review</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No files yet.</p>{% endif %}
+</div>
+{% endblock %}

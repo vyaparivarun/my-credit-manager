@@ -1,0 +1,20 @@
+DOC_TYPE: loan_application
+applicant_name: Kunal Rathod
+entity_name: Riddhi Foods Pvt Ltd
+constitution: pvt_ltd
+pan: AAHCR3390D
+gstin: 24AAHCR3390D1ZJ
+loan_amount: 3040000
+tenure_months: 60
+interest_rate: 11.75
+capacity_kw: 80
+project_cost: 3800000
+borrower_contribution: 760000
+site_address: Plot 7, Sachin GIDC, Surat
+site_state: Gujarat
+epc_name: Sunshine Rooftop
+cin: U15400GJ2018PTC101552
+bank_account_number: '4411806604'
+ifsc: KKBK0002210
+bureau_consent_ref: CNS-D-20261202
+aa_consent_handle: AA-D-9902

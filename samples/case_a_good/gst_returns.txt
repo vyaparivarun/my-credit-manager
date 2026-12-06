@@ -1,0 +1,29 @@
+DOC_TYPE: gst_returns
+gstin: 24AAKCS4821M1Z2
+period_from: 2025-12
+period_to: 2026-11
+months:
+- month: 2025-12
+  taxable_turnover: 2156000
+- month: 2026-01
+  taxable_turnover: 2013000
+- month: 2026-02
+  taxable_turnover: 2026000
+- month: 2026-03
+  taxable_turnover: 2039000
+- month: 2026-04
+  taxable_turnover: 2052000
+- month: 2026-05
+  taxable_turnover: 2065000
+- month: 2026-06
+  taxable_turnover: 2078000
+- month: 2026-07
+  taxable_turnover: 2091000
+- month: 2026-08
+  taxable_turnover: 2104000
+- month: 2026-09
+  taxable_turnover: 2117000
+- month: 2026-10
+  taxable_turnover: 2130000
+- month: 2026-11
+  taxable_turnover: 2143000

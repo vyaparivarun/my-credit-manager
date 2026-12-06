@@ -1,0 +1,8 @@
+DOC_TYPE: gst_certificate
+gstin: 27BKPPP7731Q1Z2
+legal_name: SANJAY RAMESH PATIL
+trade_name: PATIL ENGINEERING WORKS
+state: Maharashtra
+status: Active
+registration_date: '2019-02-14'
+constitution: Proprietorship

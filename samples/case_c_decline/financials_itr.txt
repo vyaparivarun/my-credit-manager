@@ -1,0 +1,17 @@
+DOC_TYPE: financials
+entity_name: Mehta Textile Processors
+years:
+- fy: FY2024-25
+  turnover: 31000000
+  net_profit: 1050000
+  depreciation: 420000
+  interest: 380000
+  total_debt: 4100000
+  net_worth: 5200000
+- fy: FY2025-26
+  turnover: 29500000
+  net_profit: 720000
+  depreciation: 410000
+  interest: 360000
+  total_debt: 3800000
+  net_worth: 5600000

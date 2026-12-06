@@ -1,0 +1,34 @@
+DOC_TYPE: electricity_bill
+consumer_name: Shree Ambica Polymers Pvt Ltd
+consumer_number: TP-77812090
+discom: Torrent Power
+address: Plot 41, GIDC Vatva
+sanctioned_load_kw: 150
+tariff_category: LTP
+avg_tariff_per_unit: 8.5
+monthly_units:
+- month: 2025-12
+  units: 13500
+- month: 2026-01
+  units: 14100
+- month: 2026-02
+  units: 14700
+- month: 2026-03
+  units: 15300
+- month: 2026-04
+  units: 13500
+- month: 2026-05
+  units: 14100
+- month: 2026-06
+  units: 14700
+- month: 2026-07
+  units: 15300
+- month: 2026-08
+  units: 13500
+- month: 2026-09
+  units: 14100
+- month: 2026-10
+  units: 14700
+- month: 2026-11
+  units: 15300
+latest_bill_amount: 121000

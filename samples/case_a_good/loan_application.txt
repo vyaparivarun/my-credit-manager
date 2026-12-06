@@ -1,0 +1,20 @@
+DOC_TYPE: loan_application
+applicant_name: Rakesh Patel
+entity_name: Shree Ambica Polymers Pvt Ltd
+constitution: pvt_ltd
+pan: AAKCS4821M
+gstin: 24AAKCS4821M1Z2
+loan_amount: 3680000
+tenure_months: 60
+interest_rate: 11.5
+capacity_kw: 100
+project_cost: 4600000
+borrower_contribution: 920000
+site_address: Plot 41, GIDC Vatva, Ahmedabad
+site_state: Gujarat
+epc_name: Suryoday Solar Solutions
+cin: U25209GJ2014PTC080117
+bank_account_number: '50100233073307'
+ifsc: HDFC0000123
+bureau_consent_ref: CNS-A-20261201
+aa_consent_handle: AA-A-7781

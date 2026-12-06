@@ -1,0 +1,6 @@
+DOC_TYPE: property_proof
+owner_name: Nilesh Shah
+address: Pandesara GIDC, Surat
+ownership: leased
+lease_years_remaining: 4
+document_kind: Registered lease deed

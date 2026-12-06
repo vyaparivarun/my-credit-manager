@@ -1,0 +1,55 @@
+DOC_TYPE: solar_quotation
+epc_name: GreenGrid Power
+epc_gstin: 27AAHFG2210P1ZC
+quote_date: '2026-11-02'
+capacity_kw: 50
+total_amount: 3000000
+module_make: Adani
+module_wattage: 550
+module_type: non-DCR
+inverter_make: Growatt
+line_items:
+- item: Solar PV modules
+  make: Adani 550Wp
+  qty: 1
+  unit: lot
+  unit_price: 1560000
+  amount: 1560000
+- item: Grid-tie inverter
+  make: Growatt 50kW
+  qty: 1
+  unit: lot
+  unit_price: 420000
+  amount: 420000
+- item: Module mounting structure (HDG)
+  make: Local fab
+  qty: 1
+  unit: lot
+  unit_price: 360000
+  amount: 360000
+- item: DC & AC cabling
+  make: Polycab
+  qty: 1
+  unit: lot
+  unit_price: 180000
+  amount: 180000
+- item: ACDB/DCDB, earthing, LA
+  make: Havells
+  qty: 1
+  unit: lot
+  unit_price: 150000
+  amount: 150000
+- item: Installation & commissioning
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 210000
+  amount: 210000
+- item: Net-metering liaison & monitoring
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 120000
+  amount: 120000
+site_state: Maharashtra
+warranty_years: 25

@@ -1,0 +1,4 @@
+DOC_TYPE: pan_card
+name: SHREE AMBICA POLYMERS PRIVATE LIMITED
+pan: AAKCS4821M
+dob_or_incorporation: '2014-06-18'

@@ -1,0 +1,4 @@
+DOC_TYPE: pan_card
+name: RIDDHI FOODS PRIVATE LIMITED
+pan: AAHCR3390D
+dob_or_incorporation: '2018-03-22'

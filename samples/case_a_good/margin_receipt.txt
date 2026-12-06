@@ -1,0 +1,8 @@
+DOC_TYPE: margin_receipt
+payer_name: Shree Ambica Polymers Pvt Ltd
+payee_name: Suryoday Solar Solutions
+amount: 920000
+date: '2026-11-10'
+mode: RTGS
+utr_or_ref: HDFCR52026111000812
+paid_from_account_last4: '3307'

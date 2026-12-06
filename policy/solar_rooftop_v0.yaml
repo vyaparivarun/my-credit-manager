@@ -1,0 +1,190 @@
+# My Credit Manager: credit policy for rooftop solar loans (C&I / MSME)
+#
+# PLACEHOLDER POLICY. Every number below is a reasonable NBFC-style default for the demo,
+# NOT EFL's policy. EFL's credit team must replace these values and the rules list,
+# and sign off each version. The app prints this id and version on every report.
+
+id: EFL-SOLAR-RTS
+version: "0.1-placeholder"
+placeholder: true
+product: Rooftop solar loan (C&I / MSME, on-grid)
+owner: EFL Credit (to be confirmed)
+
+thresholds:
+  bureau:
+    hard_min_score: 650        # below this: decline
+    min_score: 700             # below this: deviation needed
+    good_score: 750            # at or above: green flag
+    max_enquiries_6m: 6
+    max_report_age_days: 30
+  banking:
+    months_required: 12
+    max_bounces_6m: 2
+    min_avg_balance_to_emi: 1.5
+    max_cash_deposit_share: 0.30
+    gst_vs_bank_tolerance: 0.30      # bank credits vs GST turnover may differ by this much
+    undisclosed_emi_tolerance: 0.10  # bank EMIs above bureau EMIs by more than this
+    window_dressing_multiple: 3.0    # big credit in last 15 days vs avg monthly credit
+  financials:
+    years_required: 2
+    min_dscr: 1.25
+    hard_min_dscr: 1.0
+    max_debt_to_networth: 3.0
+    max_turnover_drop: 0.20
+    min_vintage_years: 3
+  loan:
+    max_ltv: 0.80                    # of the FAIR project cost, not the invoice
+    min_borrower_contribution: 0.20
+    max_tenure_months: 84
+    min_amount: 300000
+    max_amount: 30000000
+  solar:
+    # Fair all-in price band, INR per kW incl. GST, on-grid C&I. Replace with SI / EFL price data.
+    price_per_kw_min: 35000
+    price_per_kw_max: 55000
+    price_padding_tolerance: 0.10    # above max by more than this = padded-invoice risk
+    max_oversize_ratio: 1.20         # generation vs consumption
+    savings_credit_factor: 0.75      # share of solar savings counted in DSCR
+    min_bom_lines: 5
+    bom_sum_tolerance: 0.02
+    margin_roundtrip_window_days: 45
+    specific_yield_kwh_per_kw_year:  # conservative, replace with site-level data
+      Gujarat: 1500
+      Rajasthan: 1550
+      Maharashtra: 1400
+      Karnataka: 1400
+      Tamil Nadu: 1400
+      Madhya Pradesh: 1450
+      default: 1350
+
+required_docs:
+  - {type: loan_application, label: "Signed loan application"}
+  - {type: pan_card, label: "PAN of the borrowing entity"}
+  - {type: aadhaar, label: "Aadhaar (masked) of the promoter / proprietor"}
+  - {type: gst_certificate, label: "GST registration certificate"}
+  - {type: bank_statement, label: "Main business bank statement, last 12 months (Account Aggregator preferred)"}
+  - {type: bureau_report, label: "Bureau report pulled by EFL (entity and promoters)"}
+  - {type: financials, label: "ITR / audited financials, last 2 years"}
+  - {type: solar_quotation, label: "EPC quotation with itemised BOM (makes, quantities, unit prices)"}
+  - {type: electricity_bill, label: "Electricity bills, last 12 months, for the site"}
+  - {type: property_proof, label: "Proof of roof ownership, or lease covering the loan tenure"}
+
+pre_disbursal_docs:
+  - {type: margin_receipt, label: "Proof the borrower's own contribution was paid to the EPC from the borrower's account"}
+
+# How findings turn into a recommendation.
+# outcome: decline | refer (deviation by sanctioning authority) | condition | pass
+# Findings not listed here default to: critical -> decline, red -> refer, amber -> condition.
+rules:
+  - {id: R-BUR-01, code: BUR_SCORE_LOW, outcome: decline, message: "Bureau score below hard minimum"}
+  - {id: R-BUR-02, code: BUR_SCORE_BELOW_MIN, outcome: refer, message: "Bureau score below policy minimum"}
+  - {id: R-BUR-03, code: BUR_DEROG, outcome: decline, message: "Written-off / settled / suit-filed account"}
+  - {id: R-BUR-04, code: BUR_DPD90, outcome: decline, message: "90+ DPD in credit history"}
+  - {id: R-BUR-05, code: BUR_DPD_12M, outcome: refer, message: "30+ DPD in last 12 months"}
+  - {id: R-BUR-06, code: BUR_DPD_MINOR, outcome: condition, message: "Minor delays in last 12 months", condition: "Obtain borrower explanation for recent delays"}
+  - {id: R-BUR-07, code: BUR_ENQUIRIES_HIGH, outcome: condition, message: "Many recent credit enquiries", condition: "Confirm no parallel loans sanctioned elsewhere"}
+  - {id: R-BUR-08, code: BUR_STALE, outcome: condition, message: "Bureau report older than policy limit", condition: "Re-pull bureau before sanction"}
+  - {id: R-BUR-09, code: BUR_PAN_MISMATCH, outcome: refer, message: "Bureau report PAN differs from application"}
+  - {id: R-KYC-01, code: KYC_GSTIN_INVALID, outcome: refer, message: "GSTIN fails format/checksum"}
+  - {id: R-KYC-02, code: KYC_GSTIN_PAN_MISMATCH, outcome: refer, message: "PAN inside GSTIN differs from entity PAN"}
+  - {id: R-KYC-03, code: KYC_GST_INACTIVE, outcome: decline, message: "GST registration not active"}
+  - {id: R-KYC-04, code: KYC_NAME_MISMATCH, outcome: refer, message: "Borrower name differs across documents"}
+  - {id: R-KYC-05, code: KYC_VINTAGE_LOW, outcome: refer, message: "Business vintage below policy"}
+  - {id: R-KYC-06, code: KYC_NOT_SOURCE_VERIFIED, outcome: condition, message: "IDs format-checked only", condition: "Verify PAN, GSTIN and Udyam with source APIs before sanction"}
+  - {id: R-KYC-07, code: KYC_PAN_INVALID, outcome: refer, message: "PAN format invalid"}
+  - {id: R-BNK-01, code: BNK_BOUNCES, outcome: refer, message: "Cheque/NACH bounces above limit"}
+  - {id: R-BNK-02, code: BNK_UNDISCLOSED_EMI, outcome: refer, message: "EMIs in bank statement not on bureau report"}
+  - {id: R-BNK-03, code: BNK_GST_MISMATCH, outcome: condition, message: "Bank credits and GST turnover don't reconcile", condition: "Obtain reconciliation of GST turnover with bank credits"}
+  - {id: R-BNK-04, code: BNK_CASH_HEAVY, outcome: condition, message: "High share of cash deposits", condition: "Field verification of business cash sales"}
+  - {id: R-BNK-05, code: BNK_WINDOW_DRESSING, outcome: refer, message: "Large credit just before statement end"}
+  - {id: R-BNK-06, code: BNK_LOW_BALANCE, outcome: condition, message: "Average balance thin vs new EMI", condition: "NACH on primary account; consider DSRA of 1 EMI"}
+  - {id: R-BNK-08, code: BNK_BOUNCES_FEW, outcome: condition, message: "Occasional bounce in last 6 months", condition: "Obtain explanation for bounce(s); NACH mandate on primary account"}
+  - {id: R-KYC-08, code: KYC_PAN_TYPE_MISMATCH, outcome: condition, message: "PAN type doesn't match constitution", condition: "Confirm constitution and obtain entity PAN"}
+  - {id: R-KYC-09, code: KYC_UDYAM_INVALID, outcome: condition, message: "Udyam number invalid", condition: "Obtain valid Udyam certificate"}
+  - {id: R-DOC-01, code: DOC_UNREADABLE, outcome: condition, message: "Document unreadable", condition: "Re-upload clear copies"}
+  - {id: R-DOC-02, code: DOC_LOW_CONFIDENCE, outcome: condition, message: "Low-confidence document read", condition: "Credit to check flagged documents by hand"}
+  - {id: R-DOC-03, code: DOC_TAMPER_SIGNAL, outcome: refer, message: "Possible document alteration"}
+  - {id: R-BNK-07, code: BNK_PERIOD_SHORT, outcome: condition, message: "Bank statement shorter than 12 months", condition: "Obtain full 12-month statement via Account Aggregator"}
+  - {id: R-FIN-01, code: FIN_DSCR_CRITICAL, outcome: decline, message: "DSCR below hard minimum"}
+  - {id: R-FIN-02, code: FIN_DSCR_LOW, outcome: refer, message: "DSCR below policy minimum"}
+  - {id: R-FIN-03, code: FIN_LOSS, outcome: refer, message: "Net loss in latest year"}
+  - {id: R-FIN-04, code: FIN_LEVERAGE_HIGH, outcome: condition, message: "High debt to net worth", condition: "Personal guarantee of promoters"}
+  - {id: R-FIN-05, code: FIN_TURNOVER_DROP, outcome: condition, message: "Turnover fell year on year", condition: "Obtain current-year provisional figures"}
+  - {id: R-SOL-01, code: SOL_PRICE_PADDED, outcome: refer, message: "Quote far above fair price band (padded-invoice risk)"}
+  - {id: R-SOL-02, code: SOL_PRICE_HIGH, outcome: condition, message: "Quote above fair price band", condition: "Fund on fair cost only; EPC to justify premium"}
+  - {id: R-SOL-03, code: SOL_PRICE_LOW, outcome: condition, message: "Quote below fair band", condition: "Confirm component makes (Tier-1 modules, ALMM listed) on site"}
+  - {id: R-SOL-04, code: SOL_BOM_SUM_MISMATCH, outcome: refer, message: "BOM lines don't add up to quote total"}
+  - {id: R-SOL-05, code: SOL_BOM_NOT_ITEMISED, outcome: condition, message: "Quote not itemised", condition: "Obtain itemised BOM with makes and unit prices"}
+  - {id: R-SOL-06, code: SOL_CAPACITY_MISMATCH, outcome: refer, message: "Capacity differs between application and quote"}
+  - {id: R-SOL-07, code: SOL_COST_MISMATCH, outcome: refer, message: "Project cost differs between application and quote"}
+  - {id: R-SOL-08, code: SOL_OVERSIZED, outcome: condition, message: "System larger than site consumption", condition: "Resize to consumption or justify (expansion / net-metering rules)"}
+  - {id: R-SOL-09, code: SOL_LOAD_BELOW_CAPACITY, outcome: condition, message: "Sanctioned load below system size", condition: "Load enhancement / DISCOM net-metering approval before disbursal"}
+  - {id: R-SOL-10, code: SOL_LEASE_SHORT, outcome: refer, message: "Roof lease shorter than loan tenure"}
+  - {id: R-SOL-11, code: SOL_SITE_OWNER_DIFFERENT, outcome: condition, message: "Site owner differs from borrower", condition: "Owner NOC and consent to hypothecation"}
+  - {id: R-SOL-12, code: SOL_LOW_CONTRIBUTION, outcome: refer, message: "Borrower contribution below policy on fair cost"}
+  - {id: R-SOL-13, code: SOL_LTV_EXCEEDED, outcome: condition, message: "Requested amount above LTV on fair cost", condition: "Restrict loan to recommended amount"}
+  - {id: R-SOL-14, code: SOL_MARGIN_CASH, outcome: refer, message: "Borrower contribution paid in cash"}
+  - {id: R-SOL-15, code: SOL_MARGIN_NOT_TRACED, outcome: condition, message: "Margin payment not seen in bank statement", condition: "Trace margin payment from borrower's account before disbursal"}
+  - {id: R-SOL-16, code: SOL_MARGIN_ROUND_TRIP, outcome: decline, message: "Margin money came back to borrower (round-trip)"}
+  - {id: R-SOL-17, code: SOL_EPC_GSTIN_INVALID, outcome: condition, message: "EPC GSTIN invalid", condition: "Verify EPC registration and track record"}
+  - {id: R-LON-01, code: LON_TENURE_HIGH, outcome: refer, message: "Tenure above policy maximum"}
+  - {id: R-LON-02, code: LON_AMOUNT_OUT_OF_RANGE, outcome: refer, message: "Loan amount outside product range"}
+  # --- Source checks (live APIs) ---
+  - {id: R-VER-01, code: VER_TEST_SOURCES, outcome: condition, message: "Source checks ran on test data", condition: "Re-run all source checks on EFL's live sources before sanction"}
+  - {id: R-VER-02, code: VER_NOT_VERIFIED, outcome: condition, message: "A source check gave no answer", condition: "Complete the unanswered source checks (see Source checks panel)"}
+  - {id: R-VER-03, code: VER_SOURCE_ERROR, outcome: condition, message: "A source check failed", condition: "Retry the failed source checks before sanction"}
+  - {id: R-VER-04, code: VER_PAN_INVALID, outcome: decline, message: "PAN invalid at Income Tax source"}
+  - {id: R-VER-05, code: VER_PAN_NAME_MISMATCH, outcome: refer, message: "PAN registered to a different name"}
+  - {id: R-VER-06, code: VER_GST_INACTIVE, outcome: decline, message: "GST cancelled/suspended at source"}
+  - {id: R-VER-07, code: VER_GST_NAME_MISMATCH, outcome: refer, message: "GSTIN registered to a different name"}
+  - {id: R-VER-08, code: VER_GST_NOT_FILED, outcome: refer, message: "3+ GST returns not filed in 12 months"}
+  - {id: R-VER-09, code: VER_GST_FILING_GAPS, outcome: condition, message: "Gaps in GST filing", condition: "Borrower to file pending GST returns before disbursal"}
+  - {id: R-VER-10, code: VER_UDYAM_INVALID, outcome: condition, message: "Udyam not found", condition: "Obtain valid Udyam registration"}
+  - {id: R-VER-11, code: VER_MCA_INACTIVE, outcome: decline, message: "Company not active at MCA"}
+  - {id: R-VER-12, code: VER_DIRECTOR_DISQUALIFIED, outcome: refer, message: "Disqualified director on the board"}
+  - {id: R-VER-13, code: VER_MCA_FILINGS_OLD, outcome: condition, message: "MCA annual filings overdue", condition: "Obtain proof of latest annual filings"}
+  - {id: R-VER-14, code: VER_CHARGE_NOT_IN_BUREAU, outcome: condition, message: "Open MCA charge not on bureau", condition: "Explain open charges; obtain lender NOC / no-dues if closed"}
+  - {id: R-VER-15, code: VER_ACCOUNT_INVALID, outcome: refer, message: "Repayment account invalid"}
+  - {id: R-VER-16, code: VER_ACCOUNT_NAME_MISMATCH, outcome: refer, message: "Repayment account in another name"}
+  - {id: R-VER-17, code: VER_COURT_SERIOUS, outcome: refer, message: "Pending money-related court case against borrower"}
+  - {id: R-VER-18, code: VER_COURT_PENDING, outcome: condition, message: "Other pending court cases", condition: "Legal review of pending cases"}
+  - {id: R-VER-19, code: VER_NO_CONSENT_BUREAU, outcome: condition, message: "No consent for live bureau pull", condition: "Obtain bureau consent and pull bureau live"}
+  - {id: R-VER-20, code: VER_NO_CONSENT_AA, outcome: condition, message: "No Account Aggregator consent", condition: "Fetch bank statement via Account Aggregator"}
+  - {id: R-VER-21, code: VER_BUREAU_TAMPERED, outcome: decline, message: "Uploaded bureau report differs from live pull (possible forgery)"}
+  - {id: R-VER-22, code: VER_STATEMENT_TAMPERED, outcome: decline, message: "Uploaded bank statement differs from bank's data (possible forgery)"}
+  # --- Investigator ---
+  - {id: R-INV-01, code: INV_PEP, outcome: refer, message: "Borrower-side person is a politically exposed person (enhanced due diligence + senior approval)"}
+  - {id: R-INV-02, code: INV_PEP_LINKED, outcome: refer, message: "Linked to a politically exposed person (enhanced due diligence + senior approval)"}
+  - {id: R-INV-03, code: INV_SANCTIONS, outcome: decline, message: "Possible sanctions-list match (compliance to clear before anything else)"}
+  - {id: R-INV-04, code: INV_WILFUL_DEFAULTER, outcome: decline, message: "On wilful-defaulter / RBI caution list"}
+  - {id: R-INV-05, code: INV_RELATED_DEFAULT, outcome: refer, message: "Group company in default or struck off"}
+  - {id: R-INV-06, code: INV_RELATED_EPC, outcome: refer, message: "Borrower and solar installer are related parties"}
+  - {id: R-INV-07, code: INV_ADVERSE_MEDIA_SERIOUS, outcome: refer, message: "Serious negative news (fraud / default / raid)"}
+  - {id: R-INV-08, code: INV_ADVERSE_MEDIA, outcome: condition, message: "Regulatory or dispute news item", condition: "Obtain borrower's written explanation of news items and current status"}
+  - {id: R-INV-09, code: INV_NO_ONLINE_PRESENCE, outcome: condition, message: "No online presence", condition: "Field visit to confirm business exists and operates"}
+  - {id: R-INV-10, code: INV_ADDRESS_CONCERN, outcome: condition, message: "Business address doesn't look like the stated premises", condition: "Field visit with geo-tagged photos of premises and rooftop"}
+
+# ── Decision hat (PLACEHOLDER: EFL to replace) ─────────────────────────────
+grading:
+  # value bands: [threshold, points], first band the value meets wins (higher-is-better)
+  bureau_score: [[780, 25], [750, 20], [720, 15], [700, 10], [650, 4], [0, 0]]
+  dscr: [[2.0, 25], [1.6, 20], [1.4, 15], [1.25, 10], [1.0, 4], [0, 0]]
+  vintage_years: [[10, 10], [5, 8], [3, 5], [0, 0]]
+  contribution: [[0.30, 10], [0.20, 7], [0.15, 3], [-9, 0]]
+  # lower-is-better: [max value, points]
+  bounces_6m: [[0, 10], [1, 6], [2, 3], [999, 0]]
+  penalty: {critical: 15, red: 6, amber: 1, amber_cap: 8}
+  bands: {A: 75, B: 60, C: 45, D: 30}     # below D = E
+
+pricing:          # % p.a. by grade; E is not eligible
+  A: 10.50
+  B: 11.50
+  C: 12.75
+  D: 14.25
+
+authority:        # first row that covers amount, deviations and grade approves
+  - {name: "Branch Credit Manager", max_amount: 2500000, max_deviations: 0, worst_grade: B}
+  - {name: "Regional Credit Head", max_amount: 10000000, max_deviations: 2, worst_grade: C}
+  - {name: "Chief Credit Officer", max_amount: 30000000, max_deviations: 4, worst_grade: D}
+  - {name: "Credit Committee", max_amount: null, max_deviations: null, worst_grade: E}
+pep_min_authority: "Chief Credit Officer"   # RBI KYC: senior management approval for PEP relationships

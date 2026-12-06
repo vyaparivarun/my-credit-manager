@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}My Credit Manager{% endblock %}</title>
+<style>
+  /* ── Liquid Glass design tokens ─────────────────────────────────────── */
+  :root{
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+    --ink:#0b1220; --muted:rgba(20,28,45,.62); --hair:rgba(255,255,255,.55);
+    --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.70); --glass-soft:rgba(255,255,255,.32);
+    --edge:rgba(255,255,255,.75); --edge-low:rgba(255,255,255,.25);
+    --shadow:0 8px 32px rgba(31,45,90,.14), 0 1.5px 4px rgba(31,45,90,.08);
+    --blur:saturate(180%) blur(28px);
+    --accent:#0a84ff; --accent-ink:#fff;
+    --green:#1d8a4e; --amber:#a15c00; --red:#d0302a; --crit:#8e1410; --info:#33639e;
+    --r-xl:28px; --r-lg:20px; --r-md:14px;
+    --bg1:#cfe3ff; --bg2:#e7d8ff; --bg3:#c9f2ea; --bg4:#ffe1cf; --base:#eef2f9;
+  }
+  @media (prefers-color-scheme:dark){
+    .pill{border-color:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+    :root{
+      --ink:#f2f5fb; --muted:rgba(235,240,250,.62); --hair:rgba(255,255,255,.14);
+      --glass:rgba(40,46,62,.46); --glass-strong:rgba(52,58,76,.62); --glass-soft:rgba(255,255,255,.07);
+      --edge:rgba(255,255,255,.22); --edge-low:rgba(255,255,255,.06);
+      --shadow:0 10px 40px rgba(0,0,0,.45), 0 1.5px 4px rgba(0,0,0,.3);
+      --accent:#0a84ff; --green:#30d158; --amber:#ffb340; --red:#ff6961; --crit:#ff8a80; --info:#8ab4ff;
+      --bg1:#1b3a74; --bg2:#3d2365; --bg3:#0f4a45; --bg4:#5a2d1e; --base:#0b0f1a;
+    }
+  }
+  *{box-sizing:border-box}
+  html{min-height:100%}
+  body{margin:0;font:15px/1.5 var(--font);color:var(--ink);letter-spacing:-.005em;-webkit-font-smoothing:antialiased;
+       background:var(--base);min-height:100vh;position:relative}
+  /* soft colour field behind the glass */
+  body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(38% 42% at 12% 18%, var(--bg1) 0%, transparent 70%),
+      radial-gradient(34% 40% at 88% 12%, var(--bg2) 0%, transparent 70%),
+      radial-gradient(40% 44% at 78% 82%, var(--bg3) 0%, transparent 70%),
+      radial-gradient(36% 40% at 18% 88%, var(--bg4) 0%, transparent 70%);
+    filter:saturate(120%)}
+
+  /* ── glass material ────────────────────────────────────────────────── */
+  .glass,.card,.kpi,header .bar,.banner,.btn,.pill,textarea,select,input[type=file],pre,table{
+    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+  .card{position:relative;background:var(--glass);border:1px solid var(--edge-low);border-radius:var(--r-xl);
+        padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow), inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-low);overflow:hidden}
+  /* specular highlight across the top edge */
+  .card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 32%),
+               radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.22), transparent 60%);
+    mix-blend-mode:soft-light}
+  .card>*{position:relative}
+
+  /* ── floating navigation capsule ────────────────────────────────────── */
+  header{position:sticky;top:12px;z-index:10;padding:0 16px;margin-top:12px}
+  header .bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 20px;
+    background:var(--glass-strong);border:1px solid var(--edge-low);border-radius:999px;
+    box-shadow:var(--shadow), inset 0 1px 0 var(--edge)}
+  header a.brand{color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  header .dot{width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #fff 0%, #7cc4ff 35%, #0a84ff 70%, #5e5ce6 100%);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.9), 0 2px 6px rgba(10,132,255,.45)}
+  header .sub{color:var(--muted);font-size:13px}
+  header .right{margin-left:auto;font-size:13px;color:var(--muted);padding:6px 12px;border-radius:999px;background:var(--glass-soft);border:1px solid var(--edge-low)}
+
+  main{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.025em;margin:2px 0 6px}
+  h2{font-size:17px;font-weight:650;letter-spacing:-.015em;margin:0 0 10px}
+  h3{font-size:14px;font-weight:650;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  a{color:var(--accent)}
+  .muted{color:var(--muted)} .small{font-size:13px}
+
+  /* ── controls ───────────────────────────────────────────────────────── */
+  .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;
+       font:600 14px/1 var(--font);cursor:pointer;text-decoration:none;color:var(--accent-ink);
+       background:linear-gradient(180deg, rgba(64,156,255,.92), rgba(10,132,255,.88));
+       box-shadow:0 6px 18px rgba(10,132,255,.32), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.08);
+       transition:transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s}
+  .btn:hover{transform:translateY(-1px) scale(1.015);box-shadow:0 10px 24px rgba(10,132,255,.38), inset 0 1px 0 rgba(255,255,255,.6)}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{color:var(--ink);background:var(--glass-soft);border:1px solid var(--edge);
+             box-shadow:0 4px 14px rgba(31,45,90,.10), inset 0 1px 0 var(--edge);margin:0 6px 8px 0}
+  .btn:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid rgba(10,132,255,.45);outline-offset:2px}
+  textarea,select,input[type=file]{font:inherit;color:var(--ink);width:100%;padding:11px 14px;border-radius:var(--r-md);
+    border:1px solid var(--edge-low);background:var(--glass-soft);box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+  input[type=file]::file-selector-button{font:600 13px var(--font);border:0;border-radius:999px;padding:8px 14px;margin-right:12px;cursor:pointer;
+    color:#fff;background:linear-gradient(180deg, rgba(64,156,255,.95), rgba(10,132,255,.9))}
+
+  /* ── layout ─────────────────────────────────────────────────────────── */
+  .grid{display:grid;gap:18px} .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))} .g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .kpi{background:var(--glass-soft);border:1px solid var(--edge-low);border-radius:var(--r-lg);padding:12px 16px;box-shadow:inset 0 1px 0 var(--edge)}
+  .kpi b{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:separate;border-spacing:0;border-radius:var(--r-lg);overflow:hidden;background:var(--glass-soft);border:1px solid var(--edge-low)}
+  td,th{padding:10px 14px;border-bottom:1px solid var(--hair);text-align:left;font-size:14px}
+  tr:last-child td{border-bottom:0} th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+
+  /* ── severity: tinted glass capsules ────────────────────────────────── */
+  .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap;
+        border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  .sev-green{background:rgba(52,199,89,.18);color:var(--green)} .sev-amber{background:rgba(255,159,10,.20);color:var(--amber)}
+  .sev-red{background:rgba(255,69,58,.18);color:var(--red)} .sev-critical{background:rgba(255,69,58,.32);color:var(--crit)}
+  .sev-info{background:rgba(10,132,255,.15);color:var(--info)}
+
+  /* recommendation card: coloured light bleeding through the glass */
+  .rec-APPROVE,.rec-APPROVE_WITH_CONDITIONS{--tint:rgba(52,199,89,.30)} .rec-REFER_FOR_DEVIATION{--tint:rgba(255,159,10,.32)}
+  .rec-PENDING_DOCUMENTS{--tint:rgba(10,132,255,.28)} .rec-DECLINE{--tint:rgba(255,69,58,.32)}
+  [class*="rec-"]{background:linear-gradient(135deg, var(--tint) 0%, transparent 55%), var(--glass)}
+  [class*="rec-"]::after{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--tint);filter:saturate(250%)}
+
+  ul.flags{list-style:none;padding:0;margin:0}
+  ul.flags li{padding:10px 12px;margin:0 -12px;border-radius:var(--r-md);display:flex;gap:12px;align-items:flex-start;transition:background .2s}
+  ul.flags li:hover{background:var(--glass-soft)}
+  .code{font:11px ui-monospace,"SF Mono",Menlo,monospace;color:var(--muted);margin-top:2px}
+  pre{white-space:pre-wrap;background:var(--glass-soft);border:1px solid var(--edge-low);padding:14px 16px;border-radius:var(--r-lg);font:13px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
+  .cam h1{font-size:20px} .cam h2{font-size:16px;margin-top:20px} .cam li{margin:2px 0}
+  .banner{position:relative;background:rgba(255,204,0,.20);border:1px solid rgba(255,204,0,.45);border-radius:var(--r-lg);padding:11px 16px;font-size:13px;margin-bottom:16px;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+  /* ── hats workflow ──────────────────────────────────────────────────── */
+  .span-all{grid-column:1/-1}
+  .stage-title{margin:28px 6px 12px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .hat-label{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
+    padding:3px 10px;border-radius:999px;background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.22);margin-bottom:8px}
+  .trace{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+  .step{flex:0 0 210px;scroll-snap-align:start;padding:12px 14px;border-radius:var(--r-lg);background:var(--glass-soft);border:1px solid var(--edge-low);
+    box-shadow:inset 0 1px 0 var(--edge);position:relative}
+  .step::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 3px 3px}
+  .st-before::before{background:#64d2ff} .st-during::before{background:#5e5ce6} .st-after::before{background:#30d158}
+  .step .hat{font-weight:700;font-size:14px;margin-bottom:4px}
+  .step .small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
+
+  /* ── accessibility & fallbacks ──────────────────────────────────────── */
+  @media (prefers-reduced-transparency:reduce){
+    :root{--glass:#f4f6fb;--glass-strong:#fff;--glass-soft:#e9edf5}
+    body::before{display:none}
+    .glass,.card,.kpi,header .bar,.banner,.btn,.pill,textarea,select,input[type=file],pre,table{-webkit-backdrop-filter:none;backdrop-filter:none}
+  }
+  @media (prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){:root{--glass:#1c2130;--glass-strong:#232a3b;--glass-soft:#2a3246}}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.9);--glass-strong:#fff}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:640px){header .sub{display:none} main{padding:18px 12px} .card{padding:18px;border-radius:22px} .g4{grid-template-columns:1fr 1fr} .kpi b{font-size:18px} h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/"><span class="dot" aria-hidden="true"></span>My Credit Manager</a>
+    <span class="sub">AI first-pass credit review · Rooftop solar</span>
+    <span class="right">{{ user }}</span>
+  </div>
+</header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

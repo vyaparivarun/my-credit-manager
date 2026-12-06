@@ -1,0 +1,33 @@
+DOC_TYPE: electricity_bill
+consumer_name: Patil Engineering Works
+consumer_number: '170019922831'
+discom: MSEDCL
+sanctioned_load_kw: 45
+tariff_category: LT-V B
+avg_tariff_per_unit: 9.8
+monthly_units:
+- month: 2025-12
+  units: 5400
+- month: 2026-01
+  units: 5700
+- month: 2026-02
+  units: 6000
+- month: 2026-03
+  units: 5400
+- month: 2026-04
+  units: 5700
+- month: 2026-05
+  units: 6000
+- month: 2026-06
+  units: 5400
+- month: 2026-07
+  units: 5700
+- month: 2026-08
+  units: 6000
+- month: 2026-09
+  units: 5400
+- month: 2026-10
+  units: 5700
+- month: 2026-11
+  units: 6000
+latest_bill_amount: 58000

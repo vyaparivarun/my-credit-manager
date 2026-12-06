@@ -1,0 +1,16 @@
+DOC_TYPE: bureau_report
+bureau: CIBIL
+name: Riddhi Foods Pvt Ltd
+pan: AAHCR3390D
+score: 791
+report_date: '2026-11-26'
+enquiries_6m: 1
+accounts:
+- lender: Kotak Mahindra Bank
+  type: Working capital
+  sanctioned: 1800000
+  outstanding: 1100000
+  emi: 28000
+  status: active
+  max_dpd_12m: 0
+  max_dpd_ever: 0

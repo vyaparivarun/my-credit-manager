@@ -1,0 +1,18 @@
+DOC_TYPE: solar_quotation
+epc_name: Brightline Energy
+epc_gstin: 24AAFCB6634N1ZF
+quote_date: '2026-10-28'
+capacity_kw: 100
+total_amount: 7500000
+module_make: Premier
+module_wattage: 545
+inverter_make: Solis
+line_items:
+- item: Complete 100 kW solar system
+  make: Various
+  qty: 1
+  unit: lot
+  unit_price: 7500000
+  amount: 7500000
+site_state: Gujarat
+warranty_years: 25

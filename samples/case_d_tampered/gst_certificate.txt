@@ -1,0 +1,8 @@
+DOC_TYPE: gst_certificate
+gstin: 24AAHCR3390D1ZJ
+legal_name: RIDDHI FOODS PRIVATE LIMITED
+trade_name: Riddhi Foods
+state: Gujarat
+status: Active
+registration_date: '2018-04-10'
+constitution: Private Limited Company

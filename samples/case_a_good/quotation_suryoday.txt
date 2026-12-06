@@ -1,0 +1,56 @@
+DOC_TYPE: solar_quotation
+epc_name: Suryoday Solar Solutions
+epc_gstin: 24AAQCS9182L1ZI
+quote_date: '2026-10-20'
+capacity_kw: 100
+total_amount: 4600000
+module_make: Waaree
+module_wattage: 540
+module_type: non-DCR
+inverter_make: Sungrow
+line_items:
+- item: Solar PV modules
+  make: Waaree 540Wp Mono PERC
+  qty: 1
+  unit: lot
+  unit_price: 2392000
+  amount: 2392000
+- item: Grid-tie inverter
+  make: Sungrow 50kW
+  qty: 1
+  unit: lot
+  unit_price: 644000
+  amount: 644000
+- item: Module mounting structure (HDG)
+  make: Local fab
+  qty: 1
+  unit: lot
+  unit_price: 552000
+  amount: 552000
+- item: DC & AC cabling
+  make: Polycab
+  qty: 1
+  unit: lot
+  unit_price: 276000
+  amount: 276000
+- item: ACDB/DCDB, earthing, LA
+  make: Havells
+  qty: 1
+  unit: lot
+  unit_price: 230000
+  amount: 230000
+- item: Installation & commissioning
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 322000
+  amount: 322000
+- item: Net-metering liaison & monitoring
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 184000
+  amount: 184000
+site_address: Plot 41, GIDC Vatva, Ahmedabad
+site_state: Gujarat
+warranty_years: 25

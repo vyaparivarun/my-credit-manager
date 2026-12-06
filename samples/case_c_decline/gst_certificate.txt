@@ -1,0 +1,8 @@
+DOC_TYPE: gst_certificate
+gstin: 24AAJFM5520R1ZV
+legal_name: MEHTA TEXTILE PROCESSORS
+trade_name: Mehta Textile Processors
+state: Gujarat
+status: Active
+registration_date: '2017-07-01'
+constitution: Partnership

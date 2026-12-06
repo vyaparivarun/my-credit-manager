@@ -1,0 +1,5 @@
+tests/
+runs/
+*.zip
+.pytest_cache/
+__pycache__/

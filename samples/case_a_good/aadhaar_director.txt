@@ -1,0 +1,4 @@
+DOC_TYPE: aadhaar
+name: Rakesh Patel
+aadhaar_last4: '4417'
+address: Satellite, Ahmedabad

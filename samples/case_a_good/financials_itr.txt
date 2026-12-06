@@ -1,0 +1,17 @@
+DOC_TYPE: financials
+entity_name: Shree Ambica Polymers Pvt Ltd
+years:
+- fy: FY2024-25
+  turnover: 21500000
+  net_profit: 780000
+  depreciation: 290000
+  interest: 260000
+  total_debt: 2600000
+  net_worth: 6100000
+- fy: FY2025-26
+  turnover: 24000000
+  net_profit: 900000
+  depreciation: 300000
+  interest: 250000
+  total_debt: 2100000
+  net_worth: 7000000

@@ -1,0 +1,10 @@
+# Runtime (same as pyproject.toml). Dev/test extras: requirements-dev.txt
+fastapi>=0.110
+pydantic>=2.6
+pyyaml>=6.0
+jinja2>=3.1
+python-multipart>=0.0.9
+markdown>=3.5
+google-genai>=1.0
+httpx>=0.27
+vercel>=0.3

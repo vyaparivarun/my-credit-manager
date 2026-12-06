@@ -1,0 +1,55 @@
+DOC_TYPE: solar_quotation
+epc_name: Sunshine Rooftop
+epc_gstin: 24AAKCS7710E1ZH
+quote_date: '2026-11-01'
+capacity_kw: 80
+total_amount: 3800000
+module_make: Vikram
+module_wattage: 545
+module_type: non-DCR
+inverter_make: Sungrow
+line_items:
+- item: Solar PV modules
+  make: Vikram 545Wp
+  qty: 1
+  unit: lot
+  unit_price: 1976000
+  amount: 1976000
+- item: Grid-tie inverter
+  make: Sungrow 80kW
+  qty: 1
+  unit: lot
+  unit_price: 532000
+  amount: 532000
+- item: Module mounting structure (HDG)
+  make: Local fab
+  qty: 1
+  unit: lot
+  unit_price: 456000
+  amount: 456000
+- item: DC & AC cabling
+  make: Polycab
+  qty: 1
+  unit: lot
+  unit_price: 228000
+  amount: 228000
+- item: ACDB/DCDB, earthing, LA
+  make: Havells
+  qty: 1
+  unit: lot
+  unit_price: 190000
+  amount: 190000
+- item: Installation & commissioning
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 266000
+  amount: 266000
+- item: Net-metering liaison & monitoring
+  make: EPC
+  qty: 1
+  unit: lot
+  unit_price: 152000
+  amount: 152000
+site_state: Gujarat
+warranty_years: 25

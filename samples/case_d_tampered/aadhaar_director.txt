@@ -1,0 +1,4 @@
+DOC_TYPE: aadhaar
+name: Kunal Rathod
+aadhaar_last4: '3150'
+address: Adajan, Surat

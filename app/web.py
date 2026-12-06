@@ -1,0 +1,192 @@
+"""Web app: upload a file pack, see the agents' report, record the human decision.
+
+Run:  uvicorn app.web:app --reload
+"""
+from __future__ import annotations
+
+import base64
+import os
+import secrets
+from pathlib import Path
+
+import markdown as md
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from .config import ROOT, settings
+from .models import HumanDecision, Severity
+from urllib.parse import quote
+
+from .orchestrator import STAGE_TITLES, add_documents, children, history, list_runs, load_run, record_human, run_case
+
+MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_FILES = 40
+SAMPLES = ROOT / "samples"
+TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+app = FastAPI(title="My Credit Manager", version="0.1")
+from .agents.base import inr as _inr  # noqa: E402
+TEMPLATES.env.filters["inr"] = _inr
+
+# Test gateway (fictional data over HTTP). Turn OFF in production: MCM_ENABLE_MOCK_GATEWAY=false
+if os.getenv("MCM_ENABLE_MOCK_GATEWAY", "true").lower() == "true":
+    from .integrations.mock_gateway import router as _mock_router
+    app.include_router(_mock_router, prefix="/mock-gateway", include_in_schema=False)
+
+
+# Optional basic auth for the prototype: MCM_BASIC_AUTH="alice:pw1,bob:pw2". Replace with EFL SSO in production.
+def _users() -> dict[str, str]:
+    raw = os.getenv("MCM_BASIC_AUTH", "")
+    return dict(p.split(":", 1) for p in raw.split(",") if ":" in p)
+
+
+def auth(request: Request) -> str:
+    users = _users()
+    if not users:
+        return "demo"
+    h = request.headers.get("authorization", "")
+    if h.lower().startswith("basic "):
+        try:
+            u, _, p = base64.b64decode(h[6:]).decode().partition(":")
+            if u in users and secrets.compare_digest(users[u], p):
+                return u
+        except Exception:
+            pass
+    raise HTTPException(401, headers={"WWW-Authenticate": 'Basic realm="My Credit Manager"'})
+
+
+def _samples() -> list[str]:
+    return sorted(p.name for p in SAMPLES.iterdir() if p.is_dir()) if SAMPLES.exists() else []
+
+
+def _stats(runs: list[dict]) -> dict:
+    judged = [r for r in runs if r["agrees"] is not None]
+    agree = sum(1 for r in judged if r["agrees"])
+    return {"runs": len(runs), "judged": len(judged), "agree_pct": round(100 * agree / len(judged)) if judged else None}
+
+
+@app.get("/health")
+def health():
+    from .integrations import get_sources
+    try:
+        src = get_sources()
+        sources = {"name": src.name if src else "none", "live": bool(src and src.live)}
+    except Exception as e:
+        sources = {"error": str(e)}
+    from .storage import make_store
+    return {"ok": True, "mode": settings.resolved_mode(), "model": settings.gemini_model, "sources": sources,
+            "storage": make_store(settings.runs_dir).kind}
+
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request, user: str = Depends(auth)):
+    runs = list_runs()
+    return TEMPLATES.TemplateResponse(request, "index.html", {
+        "samples": _samples(), "runs": runs, "stats": _stats(runs), "mode": settings.resolved_mode(), "user": user})
+
+
+async def _collect(files: list[UploadFile]) -> list[tuple[str, bytes]]:
+    if not files or len(files) > MAX_FILES:
+        raise HTTPException(400, f"Upload between 1 and {MAX_FILES} files.")
+    out = []
+    for f in files:
+        data = await f.read()
+        if len(data) > MAX_FILE_BYTES:
+            raise HTTPException(413, f"{f.filename} is larger than 20 MB.")
+        name = Path(f.filename or "file").name[:120]
+        out.append((name, data))
+    return out
+
+
+@app.post("/cases")
+async def create_case(files: list[UploadFile] = File(...), user: str = Depends(auth)):
+    run, _ = run_case(await _collect(files))
+    return RedirectResponse(f"/cases/{run.run_id}", status_code=303)
+
+
+@app.post("/cases/sample/{name}")
+def sample_case(name: str, user: str = Depends(auth)):
+    if name not in _samples():
+        raise HTTPException(404, "No such sample")
+    files = [(p.name, p.read_bytes()) for p in sorted((SAMPLES / name).iterdir()) if p.is_file()]
+    # Samples are in the demo text format, so always read them offline.
+    run, _ = run_case(files, mode="offline")
+    return RedirectResponse(f"/cases/{run.run_id}", status_code=303)
+
+
+SEV_ORDER = [Severity.CRITICAL, Severity.RED, Severity.AMBER, Severity.INFO, Severity.GREEN]
+
+
+@app.get("/cases/{run_id}", response_class=HTMLResponse)
+def view_case(request: Request, run_id: str, user: str = Depends(auth)):
+    loaded = load_run(run_id)
+    if not loaded:
+        raise HTTPException(404, "Case not found")
+    run, msg = loaded
+    for rep in run.reports:
+        rep.findings.sort(key=lambda f: SEV_ORDER.index(f.severity))
+    counts = {s.value: sum(1 for r in run.reports for f in r.findings if f.severity == s) for s in Severity}
+    stages = [(st, STAGE_TITLES[st], [r for r in run.reports if r.stage == st and (r.findings or r.metrics.get("people_map"))])
+              for st in ("before", "during", "after")]
+    return TEMPLATES.TemplateResponse(request, "report.html", {
+        "run": run, "msg": msg, "counts": counts, "user": user, "stages": stages,
+        "history": history(run_id), "newer": children(run_id),
+        "wa": "https://wa.me/?text=" + quote(msg), "mail": "mailto:?subject=" + quote("Documents needed: loan file") + "&body=" + quote(msg),
+        "cam_html": md.markdown(run.cam_markdown, extensions=["tables"]),
+    })
+
+
+@app.post("/cases/{run_id}/documents")
+async def add_docs(run_id: str, files: list[UploadFile] = File(...), user: str = Depends(auth)):
+    new = add_documents(run_id, await _collect(files))
+    if not new:
+        raise HTTPException(404, "Case not found")
+    return RedirectResponse(f"/cases/{new.run_id}", status_code=303)
+
+
+@app.get("/cases/{run_id}/sales", response_class=HTMLResponse)
+def sales_view(request: Request, run_id: str, user: str = Depends(auth)):
+    loaded = load_run(run_id)
+    if not loaded:
+        raise HTTPException(404, "Case not found")
+    run, msg = loaded
+    return TEMPLATES.TemplateResponse(request, "sales.html", {
+        "run": run, "msg": msg, "user": user, "newer": children(run_id),
+        "wa": "https://wa.me/?text=" + quote(msg), "mail": "mailto:?subject=" + quote("Documents needed: loan file") + "&body=" + quote(msg)})
+
+
+@app.get("/cases/{run_id}/cam.md", response_class=PlainTextResponse)
+def cam_md(run_id: str, user: str = Depends(auth)):
+    loaded = load_run(run_id)
+    if not loaded:
+        raise HTTPException(404)
+    return PlainTextResponse(loaded[0].cam_markdown, headers={"Content-Disposition": f'attachment; filename="CAM-{run_id}.md"'})
+
+
+@app.post("/cases/{run_id}/decision")
+def decide_case(run_id: str, decision: str = Form(...), notes: str = Form(""), user: str = Depends(auth)):
+    if decision not in ("approve", "approve_with_conditions", "decline", "return_to_sales"):
+        raise HTTPException(400, "Unknown decision")
+    if not record_human(run_id, HumanDecision(reviewer=user, decision=decision, notes=notes[:4000])):
+        raise HTTPException(404)
+    return RedirectResponse(f"/cases/{run_id}#decision", status_code=303)
+
+
+# JSON API for the LOS / other systems ----------------------------------------
+@app.post("/api/cases")
+async def api_create(files: list[UploadFile] = File(...), user: str = Depends(auth)):
+    run, msg = run_case(await _collect(files))
+    data = run.model_dump(mode="json")
+    data["sales_message"] = msg
+    return JSONResponse(data)
+
+
+@app.get("/api/cases/{run_id}")
+def api_get(run_id: str, user: str = Depends(auth)):
+    loaded = load_run(run_id)
+    if not loaded:
+        raise HTTPException(404)
+    data = loaded[0].model_dump(mode="json")
+    data["sales_message"] = loaded[1]
+    return data

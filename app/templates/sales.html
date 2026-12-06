@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sales · documents needed{% endblock %}
+{% block body %}
+{% set pending = run.requests|selectattr("status","equalto","requested")|list %}
+{% set now_needed = pending|rejectattr("pre_disbursal")|list %}
+{% if newer %}<div class="banner">This file has a newer version. <a href="/cases/{{ newer }}/sales">Open the latest →</a></div>{% endif %}
+<div class="card rec-{{ run.decision.recommendation.value }}">
+  <div class="muted small">For sales · version {{ run.version }}</div>
+  <h1>{% if now_needed %}{{ now_needed|length }} document(s) needed now{% elif pending %}Nothing needed now · {{ pending|length }} before disbursal{% else %}Nothing pending from sales{% endif %}</h1>
+  <p class="muted">{{ msg.splitlines()[0] if msg else "" }} · status: {{ run.decision.recommendation.value.replace('_',' ').lower() }}</p>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Collect from the customer</h2>
+    {% if pending %}
+    <ul class="flags">{% for r in pending %}<li><span class="pill {{ 'sev-info' if r.pre_disbursal else 'sev-amber' }}">{{ "LATER" if r.pre_disbursal else "NEEDED" }}</span><div>{{ r.item }}<div class="small muted">asked {{ r.requested_at[:10] }}</div></div></li>{% endfor %}</ul>
+    <p><a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send list on WhatsApp</a> <a class="btn ghost" href="{{ mail }}">Email</a></p>
+    {% else %}<p class="muted">All requested documents are in.</p>{% endif %}
+    {% set got = run.requests|selectattr("status","equalto","received")|list %}
+    {% if got %}<h3 style="margin-top:14px">Already received</h3><ul class="small">{% for r in got %}<li>✓ {{ r.item }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Upload what you've collected</h2>
+    <p class="muted small">The credit agents re-check the whole file as soon as you upload, and this list updates.</p>
+    <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data">
+      <input type="file" name="files" multiple required>
+      <p><button class="btn" type="submit">Upload &amp; re-check</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

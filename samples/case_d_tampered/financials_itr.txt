@@ -1,0 +1,17 @@
+DOC_TYPE: financials
+entity_name: Riddhi Foods Pvt Ltd
+years:
+- fy: FY2024-25
+  turnover: 22800000
+  net_profit: 1100000
+  depreciation: 240000
+  interest: 210000
+  total_debt: 1500000
+  net_worth: 4800000
+- fy: FY2025-26
+  turnover: 25200000
+  net_profit: 1300000
+  depreciation: 250000
+  interest: 200000
+  total_debt: 1100000
+  net_worth: 5600000

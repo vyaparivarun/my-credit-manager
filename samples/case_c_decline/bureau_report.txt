@@ -1,0 +1,16 @@
+DOC_TYPE: bureau_report
+bureau: CIBIL
+name: Mehta Textile Processors
+pan: AAJFM5520R
+score: 738
+report_date: '2026-11-27'
+enquiries_6m: 4
+accounts:
+- lender: Axis Bank
+  type: Term loan
+  sanctioned: 3000000
+  outstanding: 1900000
+  emi: 52000
+  status: active
+  max_dpd_12m: 0
+  max_dpd_ever: 0

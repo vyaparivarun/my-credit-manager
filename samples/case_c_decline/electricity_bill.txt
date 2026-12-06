@@ -1,0 +1,31 @@
+DOC_TYPE: electricity_bill
+consumer_name: Mehta Textile Processors
+consumer_number: DG-55102877
+discom: DGVCL
+sanctioned_load_kw: 200
+avg_tariff_per_unit: 8.2
+monthly_units:
+- month: 2025-12
+  units: 9800
+- month: 2026-01
+  units: 9800
+- month: 2026-02
+  units: 9800
+- month: 2026-03
+  units: 9800
+- month: 2026-04
+  units: 9800
+- month: 2026-05
+  units: 9800
+- month: 2026-06
+  units: 9800
+- month: 2026-07
+  units: 9800
+- month: 2026-08
+  units: 9800
+- month: 2026-09
+  units: 9800
+- month: 2026-10
+  units: 9800
+- month: 2026-11
+  units: 9800

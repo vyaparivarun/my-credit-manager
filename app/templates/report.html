@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Credit review · {{ run.run_id }}{% endblock %}
+{% block body %}
+{% set d = run.decision %}
+{% set AGENT_TITLES = {"sources":"Source checks","kyc":"KYC & identity","investigator":"Background & network","bureau":"Bureau","solar":"Solar asset, price & contribution","banking":"Bank statement","financials":"Financials & DSCR","checklist":"Document checklist"} %}
+{% set REC = {"APPROVE":"Recommend approval","APPROVE_WITH_CONDITIONS":"Recommend approval with conditions","REFER_FOR_DEVIATION":"Refer: deviation needed","PENDING_DOCUMENTS":"Pending: documents needed","DECLINE":"Recommend decline"} %}
+
+{% if newer %}<div class="banner">A newer version of this file exists. <a href="/cases/{{ newer }}">Open the latest version →</a></div>{% endif %}
+
+<div class="card rec-{{ d.recommendation.value }}">
+  {% if not run.sources_live %}<div class="banner"><b>Source checks: {{ run.sources }}.</b> {% if run.sources.startswith("none") %}PAN, GST, MCA, bank, court, bureau, AA and background checks did not run.{% else %}These answers are TEST data, not real government, bank or bureau records.{% endif %}</div>{% endif %}
+  <div class="muted small">AI recommendation · version {{ run.version }} · {{ d.policy_version }} · read by {{ run.mode }}{% if run.model %} ({{ run.model }}){% endif %} · {{ run.run_id }}</div>
+  <h1>{{ REC[d.recommendation.value] }}</h1>
+  <div class="grid g4" style="margin:14px 0">
+    <div class="kpi"><b>{{ d.requested_amount|inr if d.requested_amount else "–" }}</b><span>requested</span></div>
+    <div class="kpi"><b>{{ d.recommended_amount|inr if d.recommended_amount else "–" }}</b><span>recommended</span></div>
+    <div class="kpi"><b>{{ d.grade or "–" }}{% if d.score is not none %} <span class="muted" style="font-size:14px">{{ d.score }}/100</span>{% endif %}</b><span>risk grade</span></div>
+    <div class="kpi"><b>{{ "%.2f"|format(d.proposed_rate) ~ "%" if d.proposed_rate else "–" }}</b><span>rate per grid</span></div>
+    <div class="kpi"><b style="font-size:15px;line-height:1.3">{{ d.approving_authority or "–" }}</b><span>approving authority</span></div>
+    <div class="kpi"><b><span class="pill sev-critical">{{ counts.critical }}</span> <span class="pill sev-red">{{ counts.red }}</span> <span class="pill sev-amber">{{ counts.amber }}</span> <span class="pill sev-green">{{ counts.green }}</span></b><span>critical · red · amber · green</span></div>
+  </div>
+  <div class="grid g2">
+    {% if d.reasons %}<div><h3>Why</h3><ul class="small">{% for x in d.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.deviations and d.recommendation.value != "DECLINE" %}<div><h3>Deviations for {{ d.approving_authority }}</h3><ul class="small">{% for x in d.deviations %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.conditions %}<div><h3>Conditions</h3><ul class="small">{% for c in d.conditions %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.score_breakdown %}<div><h3>How the grade was scored</h3><table class="small">{% for k, v in d.score_breakdown.items() %}<tr><td>{{ k }}</td><td style="text-align:right">{{ "%+d"|format(v) }}</td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>How the file moved through the hats</h2>
+  <div class="trace">
+  {% for t in run.trace %}
+    <div class="step st-{{ t.stage }}">
+      <div class="hat">{{ t.hat }}</div>
+      <div class="small muted">{{ t.summary }}</div>
+      <div>{% for sev, n in t.flags.items() if sev in ("critical","red","amber") %}<span class="pill sev-{{ sev }}">{{ n }} {{ sev }}</span> {% endfor %}</div>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+<div class="card" id="requests">
+  <div class="row"><h2>Sales coordinator: documents requested</h2><a class="btn ghost" href="/cases/{{ run.run_id }}/sales">Sales view</a></div>
+  {% if run.requests %}
+  <table class="small">
+    <tr><th>Document</th><th>Status</th><th>Requested</th><th>Received</th></tr>
+    {% for r in run.requests %}
+    <tr><td>{{ r.item }}{% if r.pre_disbursal %} <span class="pill sev-info">before disbursal</span>{% endif %}</td>
+        <td>{% if r.status == "received" %}<span class="pill sev-green">RECEIVED</span>{% else %}<span class="pill sev-amber">REQUESTED</span>{% endif %}</td>
+        <td>{{ r.requested_at[:10] }}</td><td>{{ r.received_at[:10] if r.received_at else "–" }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Nothing requested.</p>{% endif %}
+  {% if run.requests|selectattr("status","equalto","requested")|list %}
+  <pre id="salesmsg">{{ msg }}</pre>
+  <a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>
+  <a class="btn ghost" href="{{ mail }}">Email</a>
+  <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('salesmsg').innerText);this.innerText='Copied'">Copy</button>
+  {% endif %}
+  <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" style="margin-top:16px">
+    <h3>Received new documents? Add them and re-run every hat</h3>
+    <div class="row"><input type="file" name="files" multiple required><button class="btn" type="submit">Add &amp; re-run</button></div>
+  </form>
+</div>
+
+{% for st, title, reps in stages if reps %}
+<h2 class="stage-title">{{ title }}</h2>
+<div class="grid g2">
+{% for rep in reps %}
+  <div class="card{% if rep.metrics.people_map %} span-all{% endif %}">
+    <div class="hat-label">{{ rep.hat }}</div>
+    <h2>{{ AGENT_TITLES.get(rep.agent, rep.agent) }}</h2>
+    <p class="muted small">{{ rep.summary }}</p>
+    {% if rep.metrics.people_map %}
+    <table class="small" style="margin-bottom:12px">
+      <tr><th>Person</th><th>Role</th><th>Other companies</th><th>Flags</th></tr>
+      {% for p in rep.metrics.people_map %}
+      <tr><td><b>{{ p.name }}</b></td><td>{{ p.role }}</td><td>{{ p.companies|join("; ") or "–" }}</td>
+          <td>{% for b in p.badges %}<span class="pill {{ 'sev-critical' if b in ('SANCTIONS MATCH','DEFAULTER LIST') else 'sev-red' }}">{{ b }}</span> {% endfor %}{% if not p.badges %}<span class="pill sev-green">CLEAR</span>{% endif %}{% if p.pep %}<div class="small muted">{{ p.pep }}</div>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <ul class="flags">
+    {% for f in rep.findings %}
+      <li><span class="pill sev-{{ f.severity.value }}">{{ f.severity.value|upper }}</span>
+        <div><b>{{ f.title }}</b>{% if f.detail %}<div class="small muted">{{ f.detail }}</div>{% endif %}<div class="code">{{ f.code }}</div></div></li>
+    {% endfor %}
+    </ul>
+  </div>
+{% endfor %}
+</div>
+{% endfor %}
+
+<div class="card cam">
+  <div class="row"><h2>Credit appraisal memo (draft)</h2><a class="btn ghost" href="/cases/{{ run.run_id }}/cam.md">Download .md</a></div>
+  {{ cam_html|safe }}
+</div>
+
+<div class="card" id="decision">
+  <h2>Credit manager's decision</h2>
+  {% for h in run.human %}
+    <p class="small"><b>{{ h.reviewer }}</b> · {{ h.at[:16].replace('T',' ') }} UTC · <b>{{ h.decision.replace('_',' ') }}</b>
+      {% if h.agrees_with_ai %}<span class="pill sev-green">agrees with AI</span>{% elif h.agrees_with_ai is not none %}<span class="pill sev-amber">override</span>{% endif %}
+      {% if h.notes %}<br><span class="muted">{{ h.notes }}</span>{% endif %}</p>
+  {% endfor %}
+  <form method="post" action="/cases/{{ run.run_id }}/decision">
+    <div class="grid g2">
+      <select name="decision" required>
+        <option value="">Choose…</option><option value="approve">Approve</option><option value="approve_with_conditions">Approve with conditions</option>
+        <option value="decline">Decline</option><option value="return_to_sales">Return to sales for documents</option>
+      </select>
+      <textarea name="notes" rows="2" placeholder="Reason, especially if you disagree with the AI. Overrides teach the rules."></textarea>
+    </div>
+    <p><button class="btn" type="submit">Record decision</button></p>
+  </form>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Versions of this file</h2>
+    <table class="small"><tr><th>Version</th><th>When (UTC)</th><th>AI</th><th>Grade</th></tr>
+    {% for h in history %}<tr><td>{% if h.run_id == run.run_id %}<b>v{{ h.version }} (this)</b>{% else %}<a href="/cases/{{ h.run_id }}">v{{ h.version }}</a>{% endif %}</td><td>{{ h.created_at[:16].replace('T',' ') }}</td><td>{{ h.ai.replace('_',' ') }}</td><td>{{ h.grade or "–" }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Documents read</h2>
+    <table class="small"><tr><th>File</th><th>Identified as</th><th>Source</th></tr>
+    {% for doc in run.documents %}<tr><td>{{ doc.filename }}{% if doc.superseded_by %} <span class="pill sev-info">replaced by live data</span>{% endif %}</td><td>{{ doc.doc_type.value.replace('_',' ') }}</td><td>{{ doc.read_by }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+<p class="muted small">AI-prepared first pass. The final decision rests with EFL's sanctioning authority.</p>
+{% endblock %}

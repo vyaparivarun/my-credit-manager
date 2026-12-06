@@ -1,0 +1,4 @@
+DOC_TYPE: pan_card
+name: MEHTA TEXTILE PROCESSORS
+pan: AAJFM5520R
+dob_or_incorporation: '2012-01-05'

@@ -1,0 +1,31 @@
+DOC_TYPE: electricity_bill
+consumer_name: Riddhi Foods Pvt Ltd
+consumer_number: DG-66120341
+discom: DGVCL
+sanctioned_load_kw: 120
+avg_tariff_per_unit: 8.4
+monthly_units:
+- month: 2025-12
+  units: 10500
+- month: 2026-01
+  units: 10500
+- month: 2026-02
+  units: 10500
+- month: 2026-03
+  units: 10500
+- month: 2026-04
+  units: 10500
+- month: 2026-05
+  units: 10500
+- month: 2026-06
+  units: 10500
+- month: 2026-07
+  units: 10500
+- month: 2026-08
+  units: 10500
+- month: 2026-09
+  units: 10500
+- month: 2026-10
+  units: 10500
+- month: 2026-11
+  units: 10500

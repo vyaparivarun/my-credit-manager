@@ -1,0 +1,5 @@
+DOC_TYPE: property_proof
+owner_name: Shree Ambica Polymers Pvt Ltd
+address: Plot 41, GIDC Vatva
+ownership: owned
+document_kind: GIDC allotment letter

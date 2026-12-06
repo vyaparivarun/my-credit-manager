@@ -1,0 +1,8 @@
+DOC_TYPE: margin_receipt
+payer_name: Mehta Textile Processors
+payee_name: Brightline Energy
+amount: 1500000
+date: '2026-11-04'
+mode: NEFT
+utr_or_ref: AXISN2026110400771
+paid_from_account_last4: '5521'
