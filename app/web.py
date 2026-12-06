@@ -60,7 +60,7 @@ def auth(request: Request) -> str:
 
 
 def _samples() -> list[str]:
-    return sorted(p.name for p in SAMPLES.iterdir() if p.is_dir()) if SAMPLES.exists() else []
+    return sorted(p.name for p in SAMPLES.iterdir() if p.is_dir() and p.name.startswith("case_")) if SAMPLES.exists() else []
 
 
 def _stats(runs: list[dict]) -> dict:

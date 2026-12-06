@@ -80,3 +80,12 @@ def test_sales_page_and_reupload(client):
     assert data["version"] == 2 and any(x["status"] == "received" and "Aadhaar" in x["item"] for x in data["requests"])
     assert "newer version" in client.get(f"/cases/{run_id}").text
     assert client.post("/cases/nope/documents", files=files).status_code == 404
+
+
+def test_only_real_samples_listed(client):
+    from pathlib import Path
+    junk = Path(__file__).resolve().parent.parent / "samples" / "__pycache__"
+    junk.mkdir(exist_ok=True)
+    page = client.get("/").text
+    assert "/cases/sample/__pycache__" not in page and "/cases/sample/case_a_good" in page
+    assert client.post("/cases/sample/__pycache__").status_code == 404
