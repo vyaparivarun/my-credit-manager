@@ -22,7 +22,7 @@
   <div class="card">
     <h2>Upload what you've collected</h2>
     <p class="muted small">The credit agents re-check the whole file as soon as you upload, and this list updates.</p>
-    <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data">
+    <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" data-chunked data-parent="{{ run.run_id }}">
       <input type="file" name="files" multiple required>
       <p><button class="btn" type="submit">Upload &amp; re-check</button></p>
     </form>

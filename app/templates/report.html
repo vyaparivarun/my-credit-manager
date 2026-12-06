@@ -5,6 +5,9 @@
 {% set AGENT_TITLES = {"sources":"Source checks","kyc":"KYC & identity","investigator":"Background & network","bureau":"Bureau","solar":"Solar asset, price & contribution","banking":"Bank statement","financials":"Financials & DSCR","checklist":"Document checklist"} %}
 {% set REC = {"APPROVE":"Recommend approval","APPROVE_WITH_CONDITIONS":"Recommend approval with conditions","REFER_FOR_DEVIATION":"Refer: deviation needed","PENDING_DOCUMENTS":"Pending: documents needed","DECLINE":"Recommend decline"} %}
 
+{% set failed = run.documents|selectattr("read_by","equalto","failed")|list %}
+{% if failed %}<div class="banner" style="background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.4)"><b>{{ failed|length }} of {{ run.documents|length }} document(s) couldn't be read</b>, so this review is incomplete.
+  {% set n0 = (failed[0].notes|join(" ")) %}{% if "PERMISSION_DENIED" in n0 or "billing" in n0 %} Gemini refused the request: billing isn't set up on the Google project behind the API key (aistudio.google.com/billing).{% elif n0 %} First error: {{ n0[:220] }}{% endif %}</div>{% endif %}
 {% if newer %}<div class="banner">A newer version of this file exists. <a href="/cases/{{ newer }}">Open the latest version →</a></div>{% endif %}
 
 <div class="card rec-{{ d.recommendation.value }}">
@@ -58,7 +61,7 @@
   <a class="btn ghost" href="{{ mail }}">Email</a>
   <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('salesmsg').innerText);this.innerText='Copied'">Copy</button>
   {% endif %}
-  <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" style="margin-top:16px">
+  <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" style="margin-top:16px" data-chunked data-parent="{{ run.run_id }}">
     <h3>Received new documents? Add them and re-run every hat</h3>
     <div class="row"><input type="file" name="files" multiple required><button class="btn" type="submit">Add &amp; re-run</button></div>
   </form>
@@ -125,8 +128,8 @@
   </div>
   <div class="card">
     <h2>Documents read</h2>
-    <table class="small"><tr><th>File</th><th>Identified as</th><th>Source</th></tr>
-    {% for doc in run.documents %}<tr><td>{{ doc.filename }}{% if doc.superseded_by %} <span class="pill sev-info">replaced by live data</span>{% endif %}</td><td>{{ doc.doc_type.value.replace('_',' ') }}</td><td>{{ doc.read_by }}</td></tr>{% endfor %}
+    <table class="small"><tr><th>File</th><th>Identified as</th><th>Source</th><th>Notes</th></tr>
+    {% for doc in run.documents %}<tr><td>{{ doc.filename }}{% if doc.superseded_by %} <span class="pill sev-info">replaced by live data</span>{% endif %}</td><td>{% if doc.read_by == "failed" %}<span class="pill sev-red">NOT READ</span>{% else %}{{ doc.doc_type.value.replace('_',' ') }}{% endif %}</td><td>{{ doc.read_by }}</td><td class="muted">{{ (doc.notes|join("; "))[:160] }}</td></tr>{% endfor %}
     </table>
   </div>
 </div>

@@ -135,6 +135,12 @@
   .step .hat{font-weight:700;font-size:14px;margin-bottom:4px}
   .step .small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
 
+  /* ── upload progress ─────────────────────────────────────────────────── */
+  .upl{margin-top:12px} .upl-bar{height:8px;border-radius:999px;background:var(--glass-soft);border:1px solid var(--edge-low);overflow:hidden}
+  .upl-bar span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#64d2ff,#0a84ff);transition:width .3s}
+  .upl-msg{margin-top:6px;color:var(--muted)} .upl.err .upl-msg{color:var(--red);font-weight:600}
+  button[disabled]{opacity:.55;cursor:progress}
+
   /* ── accessibility & fallbacks ──────────────────────────────────────── */
   @media (prefers-reduced-transparency:reduce){
     :root{--glass:#f4f6fb;--glass-strong:#fff;--glass-soft:#e9edf5}
@@ -156,5 +162,89 @@
   </div>
 </header>
 <main>{% block body %}{% endblock %}</main>
+
+<script>
+/* Chunked uploads: every request stays under Vercel's 4.5 MB body limit.
+   Forms opt in with data-chunked; add-document forms also set data-parent="<run_id>". */
+(function () {
+  const CHUNK = 3000000;
+  const fmt = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+
+  async function call(url, opts, tries = 3) {
+    let last;
+    for (let t = 0; t < tries; t++) {
+      try {
+        const r = await fetch(url, opts);
+        if (r.ok) return r.json();
+        let msg = r.status + "";
+        try { msg = (await r.json()).detail || msg; } catch (e) {}
+        if (r.status < 500 && r.status !== 429) throw new Error(msg);   // don't retry client errors
+        last = new Error(msg);
+      } catch (e) { last = e; if (/^[0-9]{3}$/.test(e.message) === false && !/fetch|network/i.test(e.message)) throw e; }
+      await new Promise(res => setTimeout(res, 800 * (t + 1)));
+    }
+    throw last;
+  }
+
+  function ui(form) {
+    let box = form.querySelector(".upl");
+    if (!box) { box = document.createElement("div"); box.className = "upl"; form.appendChild(box); }
+    box.innerHTML = '<div class="upl-bar"><span></span></div><div class="upl-msg small"></div>';
+    return {
+      bar: box.querySelector(".upl-bar span"), msg: box.querySelector(".upl-msg"),
+      set(p, text) { this.bar.style.width = Math.round(p * 100) + "%"; this.msg.textContent = text; },
+      fail(text) { box.classList.add("err"); this.msg.textContent = text; }
+    };
+  }
+
+  async function submit(form) {
+    const input = form.querySelector('input[type=file]');
+    const files = Array.from(input.files || []);
+    const btn = form.querySelector('button[type=submit]');
+    if (!files.length) return;
+    const u = ui(form);
+    btn.disabled = true;
+    try {
+      const start = await call("/uploads", { method: "POST" });
+      if (files.length > start.max_files) throw new Error("Upload at most " + start.max_files + " files at a time.");
+      const big = files.find(f => f.size > start.max_file_bytes);
+      if (big) throw new Error(big.name + " is " + fmt(big.size) + ". The limit is " + fmt(start.max_file_bytes) + " per file.");
+      const total = files.reduce((a, f) => a + f.size, 0) || 1;
+      let sent = 0, done = 0;
+      const plan = files.map(f => ({ f, n: Math.max(1, Math.ceil(f.size / CHUNK)) }));
+      // up to 3 files in parallel, chunks of one file in order
+      const queue = plan.slice();
+      async function worker() {
+        while (queue.length) {
+          const { f, n } = queue.shift();
+          for (let i = 0; i < n; i++) {
+            const part = f.slice(i * CHUNK, Math.min(f.size, (i + 1) * CHUNK));
+            const q = new URLSearchParams({ name: f.name, i: String(i), n: String(n) });
+            await call("/uploads/" + start.sid + "/chunk?" + q, { method: "PUT", body: part, headers: { "Content-Type": "application/octet-stream" } });
+            sent += part.size;
+            u.set(0.9 * sent / total, "Uploading " + (done + 1) + " of " + files.length + " files · " + fmt(sent) + " of " + fmt(total));
+          }
+          done++;
+        }
+      }
+      await Promise.all([worker(), worker(), worker()]);
+      u.set(0.92, "All " + files.length + " files received. The credit agents are reviewing the file (with Gemini this can take a minute or two)…");
+      const body = { files: plan.map(p => ({ name: p.f.name, size: p.f.size, chunks: p.n })) };
+      if (form.dataset.parent) body.parent_run_id = form.dataset.parent;
+      const res = await call("/uploads/" + start.sid + "/finish", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }, 1);
+      u.set(1, "Done. Opening the report…");
+      window.location.href = res.url;
+    } catch (e) {
+      u.fail("Upload failed: " + e.message);
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (form.matches("form[data-chunked]") && window.fetch && window.Blob) { ev.preventDefault(); submit(form); }
+  });
+})();
+</script>
 </body>
 </html>

@@ -34,6 +34,12 @@ class LocalStore:
         p = self._p(key)
         return p.read_bytes() if p.is_file() else None
 
+    def delete(self, keys: list[str]) -> None:
+        for k in keys:
+            p = self._p(k)
+            if p.is_file():
+                p.unlink()
+
     def list(self, prefix: str) -> list[str]:
         base = self._p(prefix) if prefix else self.root
         d = base if base.is_dir() else base.parent
@@ -64,6 +70,10 @@ class BlobStore:
             return self._b.get_blob(self.prefix + key, access="private").body
         except self._b.BlobNotFoundError:
             return None
+
+    def delete(self, keys: list[str]) -> None:
+        if keys:
+            self._b.delete_blob([self.prefix + k for k in keys])
 
     def list(self, prefix: str) -> list[str]:
         n = len(self.prefix)

@@ -12,12 +12,15 @@ from pathlib import Path
 import markdown as md
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.templating import Jinja2Templates
 
 from .config import ROOT, settings
 from .models import HumanDecision, Severity
 from urllib.parse import quote
 
+from . import uploads as UP
+from .orchestrator import _store as case_store
 from .orchestrator import STAGE_TITLES, add_documents, children, history, list_runs, load_run, record_human, run_case
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -80,6 +83,52 @@ def health():
     from .storage import make_store
     return {"ok": True, "mode": settings.resolved_mode(), "model": settings.gemini_model, "sources": sources,
             "storage": make_store(settings.runs_dir).kind}
+
+
+# Local testing only: reproduce Vercel's 4.5 MB request-body limit (MCM_SIMULATE_BODY_LIMIT=4500000).
+_SIM_LIMIT = int(os.getenv("MCM_SIMULATE_BODY_LIMIT", "0") or 0)
+if _SIM_LIMIT:
+    class _BodyLimit(BaseHTTPMiddleware):
+        async def dispatch(self, request, call_next):
+            if int(request.headers.get("content-length") or 0) > _SIM_LIMIT:
+                return JSONResponse({"detail": "FUNCTION_PAYLOAD_TOO_LARGE (simulated)"}, status_code=413)
+            return await call_next(request)
+    app.add_middleware(_BodyLimit)
+
+
+# ── chunked uploads (see app/uploads.py) ────────────────────────────────────
+def _up_error(e: UP.UploadError):
+    return JSONResponse({"detail": e.message}, status_code=e.status)
+
+
+@app.post("/uploads")
+def upload_start(user: str = Depends(auth)):
+    return {"sid": UP.new_session(), "chunk_bytes": 3_000_000, "max_file_bytes": UP.MAX_FILE_BYTES, "max_files": UP.MAX_FILES}
+
+
+@app.put("/uploads/{sid}/chunk")
+async def upload_chunk(sid: str, request: Request, name: str, i: int, n: int, user: str = Depends(auth)):
+    try:
+        UP.put_chunk(case_store(), sid, name, i, n, await request.body())
+    except UP.UploadError as e:
+        return _up_error(e)
+    return {"ok": True}
+
+
+@app.post("/uploads/{sid}/finish")
+def upload_finish(sid: str, body: UP.FinishBody, user: str = Depends(auth)):
+    try:
+        files = UP.assemble(case_store(), sid, body)
+    except UP.UploadError as e:
+        return _up_error(e)
+    if body.parent_run_id:
+        new = add_documents(body.parent_run_id, files)
+        if not new:
+            return JSONResponse({"detail": "Case not found"}, status_code=404)
+        run_id = new.run_id
+    else:
+        run_id = run_case(files)[0].run_id
+    return {"run_id": run_id, "url": f"/cases/{run_id}"}
 
 
 _GEMINI_CHECK: dict = {"at": 0.0, "result": None}

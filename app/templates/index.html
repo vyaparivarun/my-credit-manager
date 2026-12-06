@@ -6,8 +6,8 @@
 <div class="grid g2">
   <div class="card">
     <h2>New loan file</h2>
-    <p class="muted small">Upload everything sales has: application, PAN, Aadhaar (masked), GST certificate, bank statement, bureau report, ITR/financials, EPC quotation, electricity bills, property proof, margin receipt. PDF, photos or Excel.</p>
-    <form method="post" action="/cases" enctype="multipart/form-data">
+    <p class="muted small">Upload everything sales has (up to 40 files, 20 MB each): application, PAN, Aadhaar (masked), GST certificate, bank statement, bureau report, ITR/financials, EPC quotation, electricity bills, property proof, margin receipt. PDF, photos or Excel.</p>
+    <form method="post" action="/cases" enctype="multipart/form-data" data-chunked>
       <input type="file" name="files" multiple required>
       <p><button class="btn" type="submit">Run the credit agents</button></p>
     </form>
