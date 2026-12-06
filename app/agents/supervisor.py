@@ -23,7 +23,7 @@ LABEL = {
 TITLES = {"investigator": "Background & network", "sources": "Source checks", "kyc": "KYC & identity", "bureau": "Bureau", "solar": "Solar asset, price & contribution",
           "banking": "Bank statement", "financials": "Financials & DSCR", "checklist": "Document checklist"}
 
-ICON = {S.CRITICAL: "⛔", S.RED: "🔴", S.AMBER: "🟠", S.GREEN: "🟢", S.INFO: "ℹ️"}
+ICON = {S.CRITICAL: "[CRITICAL]", S.RED: "[RED FLAG]", S.AMBER: "[WATCH]", S.GREEN: "[POSITIVE]", S.INFO: "[INFO]"}
 
 
 def mask(v: str | None) -> str:

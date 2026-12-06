@@ -95,3 +95,9 @@ def test_gemini_mode_without_key_falls_back(monkeypatch):
 def test_stale_bureau_flagged():
     run = run_case(load("case_a_good"), mode="offline", today=date(2027, 3, 1), save=False, sources=None)[0]
     assert "BUR_STALE" in codes(run)
+
+
+def test_missing_financials_requested_once():
+    run, _ = run_case([("loan_application.txt", b"DOC_TYPE: loan_application\nentity_name: X Pvt Ltd\n")], mode="offline", today=TODAY, save=False, sources=None)
+    fin = [m for m in run.missing_docs if "financials" in m.lower()]
+    assert len(fin) == 1, fin

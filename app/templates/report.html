@@ -1,137 +1,221 @@
 {% extends "base.html" %}
-{% block title %}Credit review · {{ run.run_id }}{% endblock %}
+{% from "_ui.html" import sev_tag, rec_tag, grade_tag, human_tag, notify, uploader %}
+{% block title %}{{ borrower }} · Case · My Credit Manager{% endblock %}
 {% block body %}
 {% set d = run.decision %}
 {% set AGENT_TITLES = {"sources":"Source checks","kyc":"KYC & identity","investigator":"Background & network","bureau":"Bureau","solar":"Solar asset, price & contribution","banking":"Bank statement","financials":"Financials & DSCR","checklist":"Document checklist"} %}
 {% set REC = {"APPROVE":"Recommend approval","APPROVE_WITH_CONDITIONS":"Recommend approval with conditions","REFER_FOR_DEVIATION":"Refer: deviation needed","PENDING_DOCUMENTS":"Pending: documents needed","DECLINE":"Recommend decline"} %}
-
 {% set failed = run.documents|selectattr("read_by","equalto","failed")|list %}
-{% if failed %}<div class="banner" style="background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.4)"><b>{{ failed|length }} of {{ run.documents|length }} document(s) couldn't be read</b>, so this review is incomplete.
-  {% set n0 = (failed[0].notes|join(" ")) %}{% if "PERMISSION_DENIED" in n0 or "billing" in n0 %} Gemini refused the request: billing isn't set up on the Google project behind the API key (aistudio.google.com/billing).{% elif n0 %} First error: {{ n0[:220] }}{% endif %}</div>{% endif %}
-{% if newer %}<div class="banner">A newer version of this file exists. <a href="/cases/{{ newer }}">Open the latest version →</a></div>{% endif %}
+{% set pending = run.requests|selectattr("status","equalto","requested")|list %}
 
-<div class="card rec-{{ d.recommendation.value }}">
-  {% if not run.sources_live %}<div class="banner"><b>Source checks: {{ run.sources }}.</b> {% if run.sources.startswith("none") %}PAN, GST, MCA, bank, court, bureau, AA and background checks did not run.{% else %}These answers are TEST data, not real government, bank or bureau records.{% endif %}</div>{% endif %}
-  <div class="muted small">AI recommendation · version {{ run.version }} · {{ d.policy_version }} · read by {{ run.mode }}{% if run.model %} ({{ run.model }}){% endif %} · {{ run.run_id }}</div>
-  <h1>{{ REC[d.recommendation.value] }}</h1>
-  <div class="grid g4" style="margin:14px 0">
-    <div class="kpi"><b>{{ d.requested_amount|inr if d.requested_amount else "–" }}</b><span>requested</span></div>
-    <div class="kpi"><b>{{ d.recommended_amount|inr if d.recommended_amount else "–" }}</b><span>recommended</span></div>
-    <div class="kpi"><b>{{ d.grade or "–" }}{% if d.score is not none %} <span class="muted" style="font-size:14px">{{ d.score }}/100</span>{% endif %}</b><span>risk grade</span></div>
-    <div class="kpi"><b>{{ "%.2f"|format(d.proposed_rate) ~ "%" if d.proposed_rate else "–" }}</b><span>rate per grid</span></div>
-    <div class="kpi"><b style="font-size:15px;line-height:1.3">{{ d.approving_authority or "–" }}</b><span>approving authority</span></div>
-    <div class="kpi"><b><span class="pill sev-critical">{{ counts.critical }}</span> <span class="pill sev-red">{{ counts.red }}</span> <span class="pill sev-amber">{{ counts.amber }}</span> <span class="pill sev-green">{{ counts.green }}</span></b><span>critical · red · amber · green</span></div>
-  </div>
-  <div class="grid g2">
-    {% if d.reasons %}<div><h3>Why</h3><ul class="small">{% for x in d.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
-    {% if d.deviations and d.recommendation.value != "DECLINE" %}<div><h3>Deviations for {{ d.approving_authority }}</h3><ul class="small">{% for x in d.deviations %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
-    {% if d.conditions %}<div><h3>Conditions</h3><ul class="small">{% for c in d.conditions %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
-    {% if d.score_breakdown %}<div><h3>How the grade was scored</h3><table class="small">{% for k, v in d.score_breakdown.items() %}<tr><td>{{ k }}</td><td style="text-align:right">{{ "%+d"|format(v) }}</td></tr>{% endfor %}</table></div>{% endif %}
-  </div>
-</div>
+<nav class="cds--breadcrumb cds--breadcrumb--no-trailing-slash" aria-label="Breadcrumb" style="margin-top:1rem">
+  <div class="cds--breadcrumb-item"><a class="cds--link" href="/">Worklist</a></div>
+  <div class="cds--breadcrumb-item"><span class="cds--link" aria-current="page">{{ borrower }}</span></div>
+</nav>
 
-<div class="card">
-  <h2>How the file moved through the hats</h2>
-  <div class="trace">
-  {% for t in run.trace %}
-    <div class="step st-{{ t.stage }}">
-      <div class="hat">{{ t.hat }}</div>
-      <div class="small muted">{{ t.summary }}</div>
-      <div>{% for sev, n in t.flags.items() if sev in ("critical","red","amber") %}<span class="pill sev-{{ sev }}">{{ n }} {{ sev }}</span> {% endfor %}</div>
+{# ── Object header (Fiori object page) ── #}
+<div class="mcm-object-head" style="margin-top:1rem">
+  <div class="row">
+    <div>
+      <p class="mcm-sub">Rooftop solar loan · version {{ run.version }} · {{ run.run_id }}</p>
+      <h1 style="font-size:1.75rem;font-weight:400;margin:.25rem 0 .5rem">{{ borrower }}</h1>
+      <div>{{ rec_tag(d.recommendation.value) }} {{ grade_tag(d.grade) }}
+        {% if run.human %}{{ human_tag(run.human[-1].decision, run.human[-1].agrees_with_ai) }}{% endif %}</div>
+      <p class="mcm-sub" style="margin-top:.5rem">AI says: <strong>{{ REC[d.recommendation.value] }}</strong></p>
     </div>
-  {% endfor %}
+    <div class="mcm-actions">
+      <a class="cds--btn cds--btn--primary" href="#decision">Record decision</a>
+      <a class="cds--btn cds--btn--tertiary" href="/cases/{{ run.run_id }}/sales">Sales view</a>
+      <a class="cds--btn cds--btn--ghost" href="/cases/{{ run.run_id }}/cam.md">Download CAM</a>
+    </div>
   </div>
 </div>
 
-<div class="card" id="requests">
-  <div class="row"><h2>Sales coordinator: documents requested</h2><a class="btn ghost" href="/cases/{{ run.run_id }}/sales">Sales view</a></div>
-  {% if run.requests %}
-  <table class="small">
-    <tr><th>Document</th><th>Status</th><th>Requested</th><th>Received</th></tr>
-    {% for r in run.requests %}
-    <tr><td>{{ r.item }}{% if r.pre_disbursal %} <span class="pill sev-info">before disbursal</span>{% endif %}</td>
-        <td>{% if r.status == "received" %}<span class="pill sev-green">RECEIVED</span>{% else %}<span class="pill sev-amber">REQUESTED</span>{% endif %}</td>
-        <td>{{ r.requested_at[:10] }}</td><td>{{ r.received_at[:10] if r.received_at else "–" }}</td></tr>
-    {% endfor %}
-  </table>
-  {% else %}<p class="muted">Nothing requested.</p>{% endif %}
-  {% if run.requests|selectattr("status","equalto","requested")|list %}
-  <pre id="salesmsg">{{ msg }}</pre>
-  <a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>
-  <a class="btn ghost" href="{{ mail }}">Email</a>
-  <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('salesmsg').innerText);this.innerText='Copied'">Copy</button>
-  {% endif %}
-  <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" style="margin-top:16px" data-chunked data-parent="{{ run.run_id }}">
-    <h3>Received new documents? Add them and re-run every hat</h3>
-    <div class="row"><input type="file" name="files" multiple required><button class="btn" type="submit">Add &amp; re-run</button></div>
-  </form>
+<div class="mcm-kpis" role="list">
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ d.requested_amount|inr if d.requested_amount else "–" }}</div><div class="k">Requested</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ d.recommended_amount|inr if d.recommended_amount else "–" }}</div><div class="k">Recommended</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ d.grade or "–" }}{% if d.score is not none %} <span class="mcm-small mcm-muted">{{ d.score }}/100</span>{% endif %}</div><div class="k">Risk grade</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ "%.2f"|format(d.proposed_rate) ~ "%" if d.proposed_rate else "–" }}</div><div class="k">Rate per grid</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v" style="font-size:1rem;line-height:1.5">{{ d.approving_authority or "–" }}</div><div class="k">Approving authority</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ counts.critical + counts.red }} <span class="mcm-small mcm-muted">/ {{ counts.amber }}</span></div><div class="k">Serious flags / watch items</div></div>
 </div>
+
+{% if newer %}{% call notify("info", "A newer version of this case exists.") %}<a class="cds--link" href="/cases/{{ newer }}">Open the latest version</a>{% endcall %}{% endif %}
+{% if failed %}
+  {% set n0 = (failed[0].notes|join(" ")) %}
+  {{ notify("error", failed|length ~ " of " ~ run.documents|length ~ " document(s) couldn't be read, so this review is incomplete.",
+     "Gemini refused the request: billing isn't set up on the Google project behind the API key (aistudio.google.com/billing)." if ("PERMISSION_DENIED" in n0 or "billing" in n0) else ("First error: " ~ n0[:220])) }}
+{% endif %}
+{% if not run.sources_live %}
+  {{ notify("warning", "Source checks: " ~ run.sources ~ ".", "PAN, GST, MCA, bank, court, bureau, Account Aggregator and background checks did not run." if run.sources.startswith("none") else "These answers are TEST data, not real government, bank or bureau records.") }}
+{% endif %}
+
+{# ── Anchor bar ── #}
+<nav class="mcm-anchor" aria-label="Case sections">
+  <a href="#summary">Summary</a><a href="#workflow">Workflow</a>
+  {% for st, title, reps in stages if reps %}{% for rep in reps %}<a href="#hat-{{ rep.agent }}">{{ AGENT_TITLES.get(rep.agent, rep.agent) }}</a>{% endfor %}{% endfor %}
+  <a href="#requests">Documents requested{% if pending %} ({{ pending|length }}){% endif %}</a><a href="#cam">Credit memo</a><a href="#decision">Decision</a><a href="#documents">Documents read</a><a href="#versions">Versions</a>
+</nav>
+
+<section class="mcm-section" id="summary" aria-labelledby="summary-h">
+  <h2 id="summary-h">Summary</h2>
+  <div class="mcm-grid mcm-grid-2">
+    {% if d.reasons %}<div class="cds--tile mcm-tile"><h3>Why</h3><ul>{% for x in d.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.deviations and d.recommendation.value != "DECLINE" %}<div class="cds--tile mcm-tile"><h3>Deviations for {{ d.approving_authority }}</h3><ul>{% for x in d.deviations %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.conditions %}<div class="cds--tile mcm-tile"><h3>Conditions</h3><ul>{% for c in d.conditions %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if d.score_breakdown %}<div class="cds--tile mcm-tile"><h3>How the grade was scored ({{ d.score }}/100)</h3>
+      <dl class="mcm-kv">{% for k, v in d.score_breakdown.items() %}<dt>{{ k }}</dt><dd class="mcm-num" style="text-align:left">{{ "%+d"|format(v) }}</dd>{% endfor %}</dl></div>{% endif %}
+  </div>
+  <p class="mcm-small mcm-muted" style="margin-top:.75rem">Policy {{ d.policy_version }} · documents read by {{ run.mode }}{% if run.model %} ({{ run.model }}){% endif %}. The recommendation comes from fixed rules, not the AI; every flag cites its rule.</p>
+</section>
+
+<section class="mcm-section" id="workflow" aria-labelledby="workflow-h">
+  <div class="cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title" id="workflow-h">How the file moved through the hats</h2>
+      <p class="cds--data-table-header__description">The supervisor runs each hat in order. Live bureau and Account Aggregator data replace uploaded copies for every hat after the Verifier.</p></div>
+    <table class="cds--data-table cds--data-table--sm cds--data-table--zebra">
+      <thead><tr><th scope="col"><div class="cds--table-header-label">Stage</div></th><th scope="col"><div class="cds--table-header-label">Hat</div></th><th scope="col"><div class="cds--table-header-label">Result</div></th><th scope="col"><div class="cds--table-header-label">Flags</div></th></tr></thead>
+      <tbody>{% for t in run.trace %}<tr>
+        <td class="mcm-small">{{ {"before":"Before","during":"During","after":"After"}[t.stage] }}</td>
+        <td><strong>{{ t.hat }}</strong></td>
+        <td class="mcm-small">{{ t.summary }}</td>
+        <td>{% for sev, n in t.flags.items() if sev in ("critical","red","amber") %}{{ sev_tag(sev) }}<span class="mcm-small">×{{ n }}</span> {% endfor %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
 
 {% for st, title, reps in stages if reps %}
-<h2 class="stage-title">{{ title }}</h2>
-<div class="grid g2">
-{% for rep in reps %}
-  <div class="card{% if rep.metrics.people_map %} span-all{% endif %}">
-    <div class="hat-label">{{ rep.hat }}</div>
-    <h2>{{ AGENT_TITLES.get(rep.agent, rep.agent) }}</h2>
-    <p class="muted small">{{ rep.summary }}</p>
+  {% for rep in reps %}
+  <section class="mcm-section" id="hat-{{ rep.agent }}" aria-labelledby="h-{{ rep.agent }}">
+    <h2 id="h-{{ rep.agent }}"><span class="mcm-hat">{{ title.split(":")[0] }} · {{ rep.hat }}</span>{{ AGENT_TITLES.get(rep.agent, rep.agent) }}</h2>
+    <p class="mcm-small mcm-muted" style="margin:-.25rem 0 .75rem">{{ rep.summary }}</p>
     {% if rep.metrics.people_map %}
-    <table class="small" style="margin-bottom:12px">
-      <tr><th>Person</th><th>Role</th><th>Other companies</th><th>Flags</th></tr>
-      {% for p in rep.metrics.people_map %}
-      <tr><td><b>{{ p.name }}</b></td><td>{{ p.role }}</td><td>{{ p.companies|join("; ") or "–" }}</td>
-          <td>{% for b in p.badges %}<span class="pill {{ 'sev-critical' if b in ('SANCTIONS MATCH','DEFAULTER LIST') else 'sev-red' }}">{{ b }}</span> {% endfor %}{% if not p.badges %}<span class="pill sev-green">CLEAR</span>{% endif %}{% if p.pep %}<div class="small muted">{{ p.pep }}</div>{% endif %}</td></tr>
-      {% endfor %}
-    </table>
-    {% endif %}
-    <ul class="flags">
-    {% for f in rep.findings %}
-      <li><span class="pill sev-{{ f.severity.value }}">{{ f.severity.value|upper }}</span>
-        <div><b>{{ f.title }}</b>{% if f.detail %}<div class="small muted">{{ f.detail }}</div>{% endif %}<div class="code">{{ f.code }}</div></div></li>
-    {% endfor %}
-    </ul>
-  </div>
-{% endfor %}
-</div>
-{% endfor %}
-
-<div class="card cam">
-  <div class="row"><h2>Credit appraisal memo (draft)</h2><a class="btn ghost" href="/cases/{{ run.run_id }}/cam.md">Download .md</a></div>
-  {{ cam_html|safe }}
-</div>
-
-<div class="card" id="decision">
-  <h2>Credit manager's decision</h2>
-  {% for h in run.human %}
-    <p class="small"><b>{{ h.reviewer }}</b> · {{ h.at[:16].replace('T',' ') }} UTC · <b>{{ h.decision.replace('_',' ') }}</b>
-      {% if h.agrees_with_ai %}<span class="pill sev-green">agrees with AI</span>{% elif h.agrees_with_ai is not none %}<span class="pill sev-amber">override</span>{% endif %}
-      {% if h.notes %}<br><span class="muted">{{ h.notes }}</span>{% endif %}</p>
-  {% endfor %}
-  <form method="post" action="/cases/{{ run.run_id }}/decision">
-    <div class="grid g2">
-      <select name="decision" required>
-        <option value="">Choose…</option><option value="approve">Approve</option><option value="approve_with_conditions">Approve with conditions</option>
-        <option value="decline">Decline</option><option value="return_to_sales">Return to sales for documents</option>
-      </select>
-      <textarea name="notes" rows="2" placeholder="Reason, especially if you disagree with the AI. Overrides teach the rules."></textarea>
+    <div class="cds--data-table-container">
+      <div class="cds--data-table-header"><h3 class="cds--data-table-header__title">People and companies</h3></div>
+      <table class="cds--data-table cds--data-table--sm">
+        <thead><tr><th scope="col"><div class="cds--table-header-label">Person</div></th><th scope="col"><div class="cds--table-header-label">Role</div></th><th scope="col"><div class="cds--table-header-label">Other companies</div></th><th scope="col"><div class="cds--table-header-label">Flags</div></th></tr></thead>
+        <tbody>{% for p in rep.metrics.people_map %}<tr>
+          <td><strong>{{ p.name }}</strong></td><td>{{ p.role }}</td><td class="mcm-small">{{ p.companies|join("; ") or "–" }}</td>
+          <td>{% for b in p.badges %}<span class="cds--tag cds--tag--{{ 'red' if b in ('SANCTIONS MATCH','DEFAULTER LIST') else 'magenta' }} mcm-tag"><span class="cds--tag__label">{{ b|capitalize }}</span></span>{% endfor %}{% if not p.badges %}<span class="cds--tag cds--tag--green mcm-tag"><span class="cds--tag__label">Clear</span></span>{% endif %}{% if p.pep %}<div class="mcm-small mcm-muted">{{ p.pep }}</div>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
     </div>
-    <p><button class="btn" type="submit">Record decision</button></p>
-  </form>
-</div>
+    {% endif %}
+    <div class="cds--data-table-container">
+      <table class="cds--data-table cds--data-table--md" aria-label="{{ AGENT_TITLES.get(rep.agent, rep.agent) }} findings">
+        <thead><tr><th scope="col" style="width:8.5rem"><div class="cds--table-header-label">Severity</div></th><th scope="col"><div class="cds--table-header-label">Finding</div></th><th scope="col" class="mcm-hide-sm" style="width:14rem"><div class="cds--table-header-label">Rule code</div></th></tr></thead>
+        <tbody>{% for f in rep.findings %}<tr>
+          <td>{{ sev_tag(f.severity.value) }}</td>
+          <td><strong>{{ f.title }}</strong>{% if f.detail %}<div class="mcm-small mcm-muted" style="margin-top:.25rem">{{ f.detail }}</div>{% endif %}</td>
+          <td class="mcm-hide-sm"><span class="mcm-code">{{ f.code }}</span></td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+{% endfor %}
 
-<div class="grid g2">
-  <div class="card">
-    <h2>Versions of this file</h2>
-    <table class="small"><tr><th>Version</th><th>When (UTC)</th><th>AI</th><th>Grade</th></tr>
-    {% for h in history %}<tr><td>{% if h.run_id == run.run_id %}<b>v{{ h.version }} (this)</b>{% else %}<a href="/cases/{{ h.run_id }}">v{{ h.version }}</a>{% endif %}</td><td>{{ h.created_at[:16].replace('T',' ') }}</td><td>{{ h.ai.replace('_',' ') }}</td><td>{{ h.grade or "–" }}</td></tr>{% endfor %}
+<section class="mcm-section" id="requests" aria-labelledby="req-h">
+  <h2 id="req-h"><span class="mcm-hat">After · Sales coordinator</span>Documents requested</h2>
+  {% if run.requests %}
+  <div class="cds--data-table-container">
+    <table class="cds--data-table cds--data-table--sm cds--data-table--zebra" aria-labelledby="req-h">
+      <thead><tr><th scope="col"><div class="cds--table-header-label">Document</div></th><th scope="col"><div class="cds--table-header-label">Status</div></th><th scope="col"><div class="cds--table-header-label">Requested</div></th><th scope="col"><div class="cds--table-header-label">Received</div></th></tr></thead>
+      <tbody>{% for r in run.requests %}<tr>
+        <td>{{ r.item }}</td>
+        <td>{% if r.status == "received" %}<span class="cds--tag cds--tag--green mcm-tag"><span class="cds--tag__label">Received</span></span>{% elif r.pre_disbursal %}<span class="cds--tag cds--tag--blue mcm-tag"><span class="cds--tag__label">Before disbursal</span></span>{% else %}<span class="cds--tag cds--tag--amber mcm-tag"><span class="cds--tag__label">Requested</span></span>{% endif %}</td>
+        <td class="mcm-small">{{ r.requested_at[:10] }}</td><td class="mcm-small">{{ r.received_at[:10] if r.received_at else "–" }}</td>
+      </tr>{% endfor %}</tbody>
     </table>
   </div>
-  <div class="card">
-    <h2>Documents read</h2>
-    <table class="small"><tr><th>File</th><th>Identified as</th><th>Source</th><th>Notes</th></tr>
-    {% for doc in run.documents %}<tr><td>{{ doc.filename }}{% if doc.superseded_by %} <span class="pill sev-info">replaced by live data</span>{% endif %}</td><td>{% if doc.read_by == "failed" %}<span class="pill sev-red">NOT READ</span>{% else %}{{ doc.doc_type.value.replace('_',' ') }}{% endif %}</td><td>{{ doc.read_by }}</td><td class="muted">{{ (doc.notes|join("; "))[:160] }}</td></tr>{% endfor %}
+  {% else %}<p class="mcm-muted">Nothing requested.</p>{% endif %}
+  {% if pending %}
+  <pre class="mcm-pre" id="salesmsg">{{ msg }}</pre>
+  <div class="mcm-actions" style="margin-bottom:1.5rem">
+    <a class="cds--btn cds--btn--primary" href="{{ wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <a class="cds--btn cds--btn--tertiary" href="{{ mail }}">Email</a>
+    <button class="cds--btn cds--btn--ghost" type="button" onclick="navigator.clipboard.writeText(document.getElementById('salesmsg').innerText);this.textContent='Copied'">Copy</button>
+  </div>
+  {% endif %}
+  <div class="cds--tile mcm-tile">
+    {{ uploader("Received new documents?", "Add them here. Every hat re-runs and a new version of the case is created.", "Add & re-run", parent=run.run_id, action="/cases/" ~ run.run_id ~ "/documents") }}
+  </div>
+</section>
+
+<section class="mcm-section" id="cam" aria-labelledby="cam-h">
+  <h2 id="cam-h"><span class="mcm-hat">After · Writer</span>Credit appraisal memo (draft)</h2>
+  <div class="mcm-cam">{{ cam_html|safe }}</div>
+</section>
+
+{# ── Fiori-style approval section ── #}
+<section class="mcm-section mcm-decision" id="decision" aria-labelledby="dec-h">
+  <h2 id="dec-h">Credit manager's decision</h2>
+  <div class="mcm-grid mcm-grid-2">
+    <div class="cds--tile mcm-tile">
+      <dl class="mcm-kv" style="margin-bottom:1rem">
+        <dt>AI recommendation</dt><dd>{{ rec_tag(d.recommendation.value) }}</dd>
+        <dt>Approving authority</dt><dd>{{ d.approving_authority or "–" }}</dd>
+        <dt>Deviations</dt><dd>{{ d.deviations|length if d.recommendation.value != "DECLINE" else "–" }}</dd>
+        <dt>Recommended amount</dt><dd>{{ d.recommended_amount|inr if d.recommended_amount else "–" }}</dd>
+      </dl>
+      <form method="post" action="/cases/{{ run.run_id }}/decision">
+        <div class="cds--form-item">
+          <div class="cds--select">
+            <label class="cds--label" for="decision-select">Decision</label>
+            <div class="cds--select-input__wrapper">
+              <select class="cds--select-input" id="decision-select" name="decision" required>
+                <option value="">Choose…</option><option value="approve">Approve</option><option value="approve_with_conditions">Approve with conditions</option>
+                <option value="decline">Decline</option><option value="return_to_sales">Return to sales for documents</option>
+              </select>
+              <svg class="cds--select__arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11 3 6l.7-.7L8 9.6l4.3-4.3.7.7z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="cds--form-item">
+          <label class="cds--label" for="decision-notes">Reason (required if you disagree with the AI)</label>
+          <div class="cds--text-area__wrapper"><textarea class="cds--text-area" id="decision-notes" name="notes" rows="3" placeholder="Overrides are logged and used to improve the rules."></textarea></div>
+        </div>
+        <button class="cds--btn cds--btn--primary" type="submit">Record decision</button>
+      </form>
+    </div>
+    <div class="cds--tile mcm-tile">
+      <h3>Decision history</h3>
+      {% if run.human %}
+      <ul>{% for h in run.human %}<li><strong>{{ h.reviewer }}</strong> · {{ h.at[:16].replace('T',' ') }} UTC · {{ h.decision.replace('_',' ') }}
+        {% if h.agrees_with_ai %}<span class="cds--tag cds--tag--green mcm-tag"><span class="cds--tag__label">agrees with AI</span></span>{% elif h.agrees_with_ai is not none %}<span class="cds--tag cds--tag--purple mcm-tag"><span class="cds--tag__label">override</span></span>{% endif %}
+        {% if h.notes %}<div class="mcm-small mcm-muted">{{ h.notes }}</div>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="mcm-small mcm-muted">No decision recorded yet.</p>{% endif %}
+      <p class="mcm-small mcm-muted" style="margin-top:1rem">AI-prepared first pass. The final decision rests with EFL's sanctioning authority.</p>
+    </div>
+  </div>
+</section>
+
+<section class="mcm-section" id="documents" aria-labelledby="docs-h">
+  <div class="cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title" id="docs-h">Documents read</h2></div>
+    <table class="cds--data-table cds--data-table--sm cds--data-table--zebra">
+      <thead><tr><th scope="col"><div class="cds--table-header-label">File</div></th><th scope="col"><div class="cds--table-header-label">Identified as</div></th><th scope="col" class="mcm-hide-sm"><div class="cds--table-header-label">Source</div></th><th scope="col" class="mcm-hide-sm"><div class="cds--table-header-label">Notes</div></th></tr></thead>
+      <tbody>{% for doc in run.documents %}<tr>
+        <td>{{ doc.filename }}{% if doc.superseded_by %} <span class="cds--tag cds--tag--blue mcm-tag"><span class="cds--tag__label">replaced by live data</span></span>{% endif %}</td>
+        <td>{% if doc.read_by == "failed" %}<span class="cds--tag cds--tag--red mcm-tag"><span class="cds--tag__label">Not read</span></span>{% else %}{{ doc.doc_type.value.replace('_',' ') }}{% endif %}</td>
+        <td class="mcm-hide-sm mcm-small">{{ doc.read_by }}</td>
+        <td class="mcm-hide-sm mcm-small mcm-muted">{{ (doc.notes|join("; "))[:160] }}</td>
+      </tr>{% endfor %}</tbody>
     </table>
   </div>
-</div>
-<p class="muted small">AI-prepared first pass. The final decision rests with EFL's sanctioning authority.</p>
+</section>
+
+<section class="mcm-section" id="versions" aria-labelledby="ver-h">
+  <div class="cds--data-table-container">
+    <div class="cds--data-table-header"><h2 class="cds--data-table-header__title" id="ver-h">Versions of this case</h2></div>
+    <table class="cds--data-table cds--data-table--sm">
+      <thead><tr><th scope="col"><div class="cds--table-header-label">Version</div></th><th scope="col"><div class="cds--table-header-label">When (UTC)</div></th><th scope="col"><div class="cds--table-header-label">AI recommendation</div></th><th scope="col"><div class="cds--table-header-label">Grade</div></th></tr></thead>
+      <tbody>{% for h in history %}<tr>
+        <td>{% if h.run_id == run.run_id %}<strong>v{{ h.version }} (this)</strong>{% else %}<a class="cds--link" href="/cases/{{ h.run_id }}">v{{ h.version }}</a>{% endif %}</td>
+        <td class="mcm-small">{{ h.created_at[:16].replace('T',' ') }}</td><td>{{ rec_tag(h.ai) }}</td><td>{{ grade_tag(h.grade) }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

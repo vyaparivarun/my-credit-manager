@@ -94,3 +94,13 @@ def test_only_real_samples_listed(client):
 def test_gemini_health_when_off(client):
     r = client.get("/health/gemini").json()
     assert r["ok"] is False and "off" in r["reason"]
+
+
+def test_override_needs_a_reason(client):
+    r = client.post("/cases/sample/case_c_decline", follow_redirects=False)
+    run_id = r.headers["location"].rsplit("/", 1)[1]
+    assert client.post(f"/cases/{run_id}/decision", data={"decision": "approve", "notes": ""}).status_code == 400
+    ok = client.post(f"/cases/{run_id}/decision", data={"decision": "approve", "notes": "Collateral covers it"}, follow_redirects=False)
+    assert ok.status_code == 303
+    data = client.get(f"/api/cases/{run_id}").json()
+    assert data["human"][0]["agrees_with_ai"] is False and data["human"][0]["notes"] == "Collateral covers it"

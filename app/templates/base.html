@@ -3,216 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>{% block title %}My Credit Manager{% endblock %}</title>
+<title>{% block title %}Worklist · My Credit Manager{% endblock %}</title>
+<link rel="stylesheet" href="/static/carbon/carbon-styles-1.121.0.min.css">
 <style>
-  /* ── Liquid Glass design tokens ─────────────────────────────────────── */
-  :root{
-    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
-    --ink:#0b1220; --muted:rgba(20,28,45,.62); --hair:rgba(255,255,255,.55);
-    --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.70); --glass-soft:rgba(255,255,255,.32);
-    --edge:rgba(255,255,255,.75); --edge-low:rgba(255,255,255,.25);
-    --shadow:0 8px 32px rgba(31,45,90,.14), 0 1.5px 4px rgba(31,45,90,.08);
-    --blur:saturate(180%) blur(28px);
-    --accent:#0a84ff; --accent-ink:#fff;
-    --green:#1d8a4e; --amber:#a15c00; --red:#d0302a; --crit:#8e1410; --info:#33639e;
-    --r-xl:28px; --r-lg:20px; --r-md:14px;
-    --bg1:#cfe3ff; --bg2:#e7d8ff; --bg3:#c9f2ea; --bg4:#ffe1cf; --base:#eef2f9;
-  }
-  @media (prefers-color-scheme:dark){
-    .pill{border-color:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
-    :root{
-      --ink:#f2f5fb; --muted:rgba(235,240,250,.62); --hair:rgba(255,255,255,.14);
-      --glass:rgba(40,46,62,.46); --glass-strong:rgba(52,58,76,.62); --glass-soft:rgba(255,255,255,.07);
-      --edge:rgba(255,255,255,.22); --edge-low:rgba(255,255,255,.06);
-      --shadow:0 10px 40px rgba(0,0,0,.45), 0 1.5px 4px rgba(0,0,0,.3);
-      --accent:#0a84ff; --green:#30d158; --amber:#ffb340; --red:#ff6961; --crit:#ff8a80; --info:#8ab4ff;
-      --bg1:#1b3a74; --bg2:#3d2365; --bg3:#0f4a45; --bg4:#5a2d1e; --base:#0b0f1a;
-    }
-  }
-  *{box-sizing:border-box}
-  html{min-height:100%}
-  body{margin:0;font:15px/1.5 var(--font);color:var(--ink);letter-spacing:-.005em;-webkit-font-smoothing:antialiased;
-       background:var(--base);min-height:100vh;position:relative}
-  /* soft colour field behind the glass */
-  body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
-    background:
-      radial-gradient(38% 42% at 12% 18%, var(--bg1) 0%, transparent 70%),
-      radial-gradient(34% 40% at 88% 12%, var(--bg2) 0%, transparent 70%),
-      radial-gradient(40% 44% at 78% 82%, var(--bg3) 0%, transparent 70%),
-      radial-gradient(36% 40% at 18% 88%, var(--bg4) 0%, transparent 70%);
-    filter:saturate(120%)}
-
-  /* ── glass material ────────────────────────────────────────────────── */
-  .glass,.card,.kpi,header .bar,.banner,.btn,.pill,textarea,select,input[type=file],pre,table{
-    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
-  .card{position:relative;background:var(--glass);border:1px solid var(--edge-low);border-radius:var(--r-xl);
-        padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow), inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-low);overflow:hidden}
-  /* specular highlight across the top edge */
-  .card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background:linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 32%),
-               radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.22), transparent 60%);
-    mix-blend-mode:soft-light}
-  .card>*{position:relative}
-
-  /* ── floating navigation capsule ────────────────────────────────────── */
-  header{position:sticky;top:12px;z-index:10;padding:0 16px;margin-top:12px}
-  header .bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 20px;
-    background:var(--glass-strong);border:1px solid var(--edge-low);border-radius:999px;
-    box-shadow:var(--shadow), inset 0 1px 0 var(--edge)}
-  header a.brand{color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
-  header .dot{width:22px;height:22px;border-radius:50%;
-    background:radial-gradient(circle at 30% 30%, #fff 0%, #7cc4ff 35%, #0a84ff 70%, #5e5ce6 100%);
-    box-shadow:inset 0 1px 2px rgba(255,255,255,.9), 0 2px 6px rgba(10,132,255,.45)}
-  header .sub{color:var(--muted);font-size:13px}
-  header .right{margin-left:auto;font-size:13px;color:var(--muted);padding:6px 12px;border-radius:999px;background:var(--glass-soft);border:1px solid var(--edge-low)}
-
-  main{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
-  h1{font-size:26px;font-weight:700;letter-spacing:-.025em;margin:2px 0 6px}
-  h2{font-size:17px;font-weight:650;letter-spacing:-.015em;margin:0 0 10px}
-  h3{font-size:14px;font-weight:650;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  a{color:var(--accent)}
-  .muted{color:var(--muted)} .small{font-size:13px}
-
-  /* ── controls ───────────────────────────────────────────────────────── */
-  .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 18px;
-       font:600 14px/1 var(--font);cursor:pointer;text-decoration:none;color:var(--accent-ink);
-       background:linear-gradient(180deg, rgba(64,156,255,.92), rgba(10,132,255,.88));
-       box-shadow:0 6px 18px rgba(10,132,255,.32), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.08);
-       transition:transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s}
-  .btn:hover{transform:translateY(-1px) scale(1.015);box-shadow:0 10px 24px rgba(10,132,255,.38), inset 0 1px 0 rgba(255,255,255,.6)}
-  .btn:active{transform:scale(.97)}
-  .btn.ghost{color:var(--ink);background:var(--glass-soft);border:1px solid var(--edge);
-             box-shadow:0 4px 14px rgba(31,45,90,.10), inset 0 1px 0 var(--edge);margin:0 6px 8px 0}
-  .btn:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid rgba(10,132,255,.45);outline-offset:2px}
-  textarea,select,input[type=file]{font:inherit;color:var(--ink);width:100%;padding:11px 14px;border-radius:var(--r-md);
-    border:1px solid var(--edge-low);background:var(--glass-soft);box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
-  input[type=file]::file-selector-button{font:600 13px var(--font);border:0;border-radius:999px;padding:8px 14px;margin-right:12px;cursor:pointer;
-    color:#fff;background:linear-gradient(180deg, rgba(64,156,255,.95), rgba(10,132,255,.9))}
-
-  /* ── layout ─────────────────────────────────────────────────────────── */
-  .grid{display:grid;gap:18px} .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))} .g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-  .kpi{background:var(--glass-soft);border:1px solid var(--edge-low);border-radius:var(--r-lg);padding:12px 16px;box-shadow:inset 0 1px 0 var(--edge)}
-  .kpi b{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .kpi span{font-size:12px;color:var(--muted)}
-  table{width:100%;border-collapse:separate;border-spacing:0;border-radius:var(--r-lg);overflow:hidden;background:var(--glass-soft);border:1px solid var(--edge-low)}
-  td,th{padding:10px 14px;border-bottom:1px solid var(--hair);text-align:left;font-size:14px}
-  tr:last-child td{border-bottom:0} th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-
-  /* ── severity: tinted glass capsules ────────────────────────────────── */
-  .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap;
-        border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
-  .sev-green{background:rgba(52,199,89,.18);color:var(--green)} .sev-amber{background:rgba(255,159,10,.20);color:var(--amber)}
-  .sev-red{background:rgba(255,69,58,.18);color:var(--red)} .sev-critical{background:rgba(255,69,58,.32);color:var(--crit)}
-  .sev-info{background:rgba(10,132,255,.15);color:var(--info)}
-
-  /* recommendation card: coloured light bleeding through the glass */
-  .rec-APPROVE,.rec-APPROVE_WITH_CONDITIONS{--tint:rgba(52,199,89,.30)} .rec-REFER_FOR_DEVIATION{--tint:rgba(255,159,10,.32)}
-  .rec-PENDING_DOCUMENTS{--tint:rgba(10,132,255,.28)} .rec-DECLINE{--tint:rgba(255,69,58,.32)}
-  [class*="rec-"]{background:linear-gradient(135deg, var(--tint) 0%, transparent 55%), var(--glass)}
-  [class*="rec-"]::after{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--tint);filter:saturate(250%)}
-
-  ul.flags{list-style:none;padding:0;margin:0}
-  ul.flags li{padding:10px 12px;margin:0 -12px;border-radius:var(--r-md);display:flex;gap:12px;align-items:flex-start;transition:background .2s}
-  ul.flags li:hover{background:var(--glass-soft)}
-  .code{font:11px ui-monospace,"SF Mono",Menlo,monospace;color:var(--muted);margin-top:2px}
-  pre{white-space:pre-wrap;background:var(--glass-soft);border:1px solid var(--edge-low);padding:14px 16px;border-radius:var(--r-lg);font:13px/1.55 ui-monospace,"SF Mono",Menlo,monospace}
-  .cam h1{font-size:20px} .cam h2{font-size:16px;margin-top:20px} .cam li{margin:2px 0}
-  .banner{position:relative;background:rgba(255,204,0,.20);border:1px solid rgba(255,204,0,.45);border-radius:var(--r-lg);padding:11px 16px;font-size:13px;margin-bottom:16px;
-          box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-
-  /* ── hats workflow ──────────────────────────────────────────────────── */
-  .span-all{grid-column:1/-1}
-  .stage-title{margin:28px 6px 12px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .hat-label{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);
-    padding:3px 10px;border-radius:999px;background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.22);margin-bottom:8px}
-  .trace{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
-  .step{flex:0 0 210px;scroll-snap-align:start;padding:12px 14px;border-radius:var(--r-lg);background:var(--glass-soft);border:1px solid var(--edge-low);
-    box-shadow:inset 0 1px 0 var(--edge);position:relative}
-  .step::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 3px 3px}
-  .st-before::before{background:#64d2ff} .st-during::before{background:#5e5ce6} .st-after::before{background:#30d158}
-  .step .hat{font-weight:700;font-size:14px;margin-bottom:4px}
-  .step .small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
-
-  /* ── upload progress ─────────────────────────────────────────────────── */
-  .upl{margin-top:12px} .upl-bar{height:8px;border-radius:999px;background:var(--glass-soft);border:1px solid var(--edge-low);overflow:hidden}
-  .upl-bar span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#64d2ff,#0a84ff);transition:width .3s}
-  .upl-msg{margin-top:6px;color:var(--muted)} .upl.err .upl-msg{color:var(--red);font-weight:600}
-  button[disabled]{opacity:.55;cursor:progress}
-
-  /* ── accessibility & fallbacks ──────────────────────────────────────── */
-  @media (prefers-reduced-transparency:reduce){
-    :root{--glass:#f4f6fb;--glass-strong:#fff;--glass-soft:#e9edf5}
-    body::before{display:none}
-    .glass,.card,.kpi,header .bar,.banner,.btn,.pill,textarea,select,input[type=file],pre,table{-webkit-backdrop-filter:none;backdrop-filter:none}
-  }
-  @media (prefers-reduced-transparency:reduce) and (prefers-color-scheme:dark){:root{--glass:#1c2130;--glass-strong:#232a3b;--glass-soft:#2a3246}}
-  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.9);--glass-strong:#fff}}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-  @media (max-width:640px){header .sub{display:none} main{padding:18px 12px} .card{padding:18px;border-radius:22px} .g4{grid-template-columns:1fr 1fr} .kpi b{font-size:18px} h1{font-size:23px}}
+  /* Carbon (IBM Design System) tokens drive everything; this file only adds layout. */
+  body{background:var(--cds-background);color:var(--cds-text-primary);font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+  .mcm-main{padding:4rem 2rem 3rem;max-width:1440px;margin:0 auto}
+  .mcm-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+  .mcm-page-head h1{font-size:2rem;font-weight:400;line-height:1.25;margin:.25rem 0 0}
+  .mcm-sub{color:var(--cds-text-secondary);font-size:.875rem;margin:.25rem 0 0}
+  .mcm-section{margin:0 0 2rem;scroll-margin-top:6.5rem}
+  .mcm-section > h2{font-size:1.25rem;font-weight:400;margin:0 0 .75rem}
+  .mcm-section > h2 .mcm-hat{font-size:.75rem;letter-spacing:.32px;color:var(--cds-text-helper);text-transform:uppercase;display:block;margin-bottom:.125rem}
+  .mcm-grid{display:grid;gap:1rem}
+  .mcm-grid-2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+  .mcm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--cds-border-subtle-01);border:1px solid var(--cds-border-subtle-01);margin:0 0 1rem}
+  .mcm-kpi{background:var(--cds-layer-01);padding:1rem}
+  .mcm-kpi .v{font-size:1.5rem;line-height:1.3;font-variant-numeric:tabular-nums}
+  .mcm-kpi .k{font-size:.75rem;letter-spacing:.32px;color:var(--cds-text-secondary);margin-top:.25rem}
+  .cds--tile{background:var(--cds-layer-01)}
+  .mcm-tile h3{font-size:.875rem;font-weight:600;margin:0 0 .5rem}
+  .mcm-tile ul,.mcm-cam ul{margin:0;padding-left:1.25rem;list-style:disc} .mcm-tile li{margin:.25rem 0;font-size:.875rem;line-height:1.4}
+  .mcm-muted{color:var(--cds-text-secondary)} .mcm-small{font-size:.8125rem}
+  .mcm-code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.75rem;color:var(--cds-text-secondary)}
+  /* keep WCAG AA contrast on Carbon's darker hovered table rows */
+  .cds--data-table tbody tr:hover .cds--link{color:var(--cds-link-primary-hover,#0043ce)}
+  .mcm-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cds--data-table-container{margin-bottom:1rem}
+  .cds--data-table td{vertical-align:top}
+  .mcm-tag{margin:0 .25rem .125rem 0}
+  /* Carbon has no yellow/orange tag; this follows Carbon's yellow-30 / yellow-80 palette */
+  .cds--tag--amber{background-color:#fddc69;color:#483700}
+  .mcm-notify{max-width:none;margin:0 0 1rem}
+  .mcm-notify .cds--inline-notification__subtitle a{color:inherit}
+  /* Fiori-style object page: sticky anchor bar */
+  .mcm-anchor{position:sticky;top:3rem;z-index:5;background:var(--cds-background);border-bottom:1px solid var(--cds-border-subtle-01);margin:0 -2rem 1.5rem;padding:0 2rem;overflow-x:auto;white-space:nowrap}
+  .mcm-anchor a{display:inline-block;padding:.75rem 1rem .625rem;font-size:.875rem;color:var(--cds-text-secondary);text-decoration:none;border-bottom:2px solid transparent}
+  .mcm-anchor a:hover{color:var(--cds-text-primary);border-bottom-color:var(--cds-border-strong-01)}
+  .mcm-anchor a:focus{outline:2px solid var(--cds-focus);outline-offset:-2px}
+  .mcm-object-head{background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01);padding:1.25rem 1.5rem;margin-bottom:1rem}
+  .mcm-object-head .row{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+  .mcm-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+  .mcm-actions .cds--btn{min-height:2.5rem;padding-top:calc(.5rem - 3px);padding-bottom:calc(.5rem - 3px)}
+  .mcm-cam{background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01);padding:1.5rem 2rem;max-width:960px;line-height:1.55}
+  .mcm-cam h1{font-size:1.5rem;font-weight:400} .mcm-cam h2{font-size:1.125rem;font-weight:600;margin-top:1.5rem}
+  .mcm-cam ul{padding-left:1.25rem} .mcm-cam li{margin:.2rem 0}
+  .mcm-pre{white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:var(--cds-layer-02, #f4f4f4);border:1px solid var(--cds-border-subtle-01);padding:1rem;margin:0 0 1rem}
+  .mcm-uploader{max-width:640px}
+  .mcm-drop{display:block;width:100%;max-width:none;margin:.5rem 0 .75rem}
+  .mcm-drop__inner{min-height:5rem;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;border:1px dashed var(--cds-border-strong-01)}
+  .mcm-drop.is-over .mcm-drop__inner{border:2px solid var(--cds-focus);background:var(--cds-highlight)}
+  .mcm-file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .mcm-file-list{margin-bottom:1rem}
+  .mcm-file-row{display:flex;justify-content:space-between;gap:1rem;background:var(--cds-layer-02, #f4f4f4);padding:.5rem 1rem;margin-bottom:2px;font-size:.875rem}
+  .mcm-file-row.bad{outline:1px solid var(--cds-support-error);color:var(--cds-text-error)}
+  .mcm-progress{margin-top:1rem}
+  .mcm-progress.err .cds--progress-bar__helper-text{color:var(--cds-text-error);font-weight:600}
+  .mcm-samples .cds--btn{margin:0 .5rem .5rem 0}
+  .mcm-empty{padding:2rem;text-align:center;color:var(--cds-text-secondary);background:var(--cds-layer-01);border:1px solid var(--cds-border-subtle-01)}
+  .mcm-filters{display:flex;gap:0;border-bottom:1px solid var(--cds-border-subtle-01);margin-bottom:0;overflow-x:auto}
+  .mcm-filters a{padding:.75rem 1rem;font-size:.875rem;color:var(--cds-text-secondary);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+  .mcm-filters a[aria-current="page"]{color:var(--cds-text-primary);border-bottom-color:var(--cds-interactive, #0f62fe);font-weight:600}
+  .mcm-kv{display:grid;grid-template-columns:max-content 1fr;gap:.375rem 1.5rem;font-size:.875rem;margin:0}
+  .mcm-kv dt{color:var(--cds-text-secondary)} .mcm-kv dd{margin:0}
+  .mcm-decision .cds--form-item{margin-bottom:1rem}
+  .mcm-decision .cds--text-area__wrapper,.mcm-decision .cds--text-area{width:100%}
+  .mcm-header-tag{margin-right:1rem;align-self:center}
+  @media (max-width:672px){.mcm-main{padding:3.5rem 1rem 2rem}.mcm-anchor{margin:0 -1rem 1rem;padding:0 1rem}.mcm-page-head h1{font-size:1.5rem}.mcm-grid-2{grid-template-columns:1fr}.cds--header__name{font-size:.875rem}.mcm-hide-sm{display:none}.mcm-cam{padding:1rem}}
 </style>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <a class="brand" href="/"><span class="dot" aria-hidden="true"></span>My Credit Manager</a>
-    <span class="sub">AI first-pass credit review · Rooftop solar</span>
-    <span class="right">{{ "Open demo · test data" if user == "demo" else user }}</span>
+<body class="cds--g10">
+<a class="cds--skip-to-content" href="#main-content" tabindex="0">Skip to main content</a>
+<header class="cds--header" aria-label="My Credit Manager">
+  <a class="cds--header__name" href="/">My Credit Manager</a>
+  <nav class="cds--header__nav mcm-hide-sm" aria-label="Main">
+    <ul class="cds--header__menu-bar">
+      <li><a class="cds--header__menu-item" href="/" {% if active == "worklist" %}aria-current="page"{% endif %}><span class="cds--text-truncate--end">Worklist</span></a></li>
+      <li><a class="cds--header__menu-item" href="/#new-case"><span class="cds--text-truncate--end">New case</span></a></li>
+    </ul>
+  </nav>
+  <div class="cds--header__global">
+    <span class="cds--tag cds--tag--high-contrast mcm-header-tag"><span class="cds--tag__label">{{ "Open demo · test data" if user == "demo" else user }}</span></span>
   </div>
 </header>
-<main>{% block body %}{% endblock %}</main>
+<main id="main-content" class="mcm-main">{% block body %}{% endblock %}</main>
 
 <script>
-/* Chunked uploads: every request stays under Vercel's 4.5 MB body limit.
+/* Chunked uploads: every request stays under Vercel's 4.5 MB request-body limit.
    Forms opt in with data-chunked; add-document forms also set data-parent="<run_id>". */
 (function () {
-  const CHUNK = 3000000;
+  const CHUNK = 3000000, MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 40;
   const fmt = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // file list + drag and drop
+  document.querySelectorAll("form[data-chunked]").forEach(form => {
+    const input = form.querySelector("input[type=file]"), list = form.querySelector(".mcm-file-list"), drop = form.querySelector(".mcm-drop");
+    const render = () => {
+      const files = Array.from(input.files || []);
+      list.innerHTML = files.map(f => '<div class="mcm-file-row' + (f.size > MAX_FILE ? ' bad' : '') + '"><span>' + esc(f.name) + '</span><span>' + fmt(f.size) + (f.size > MAX_FILE ? ' · over 20 MB' : '') + '</span></div>').join("");
+    };
+    input.addEventListener("change", render);
+    if (drop) {
+      drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+      ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("is-over"); }));
+      ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("is-over"); }));
+      drop.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; render(); } });
+    }
+  });
 
   async function call(url, opts, tries = 3) {
     let last;
     for (let t = 0; t < tries; t++) {
-      try {
-        const r = await fetch(url, opts);
-        if (r.ok) return r.json();
-        let msg = r.status + "";
-        try { msg = (await r.json()).detail || msg; } catch (e) {}
-        if (r.status < 500 && r.status !== 429) throw new Error(msg);   // don't retry client errors
-        last = new Error(msg);
-      } catch (e) { last = e; if (/^[0-9]{3}$/.test(e.message) === false && !/fetch|network/i.test(e.message)) throw e; }
+      let r;
+      try { r = await fetch(url, opts); }
+      catch (e) { last = new Error("Network problem: " + e.message); await new Promise(res => setTimeout(res, 800 * (t + 1))); continue; }
+      if (r.ok) return r.json();
+      let msg = "HTTP " + r.status;
+      try { msg = (await r.json()).detail || msg; } catch (e) {}
+      if (r.status < 500 && r.status !== 429) throw new Error(msg);
+      last = new Error(msg);
       await new Promise(res => setTimeout(res, 800 * (t + 1)));
     }
     throw last;
   }
 
   function ui(form) {
-    let box = form.querySelector(".upl");
-    if (!box) { box = document.createElement("div"); box.className = "upl"; form.appendChild(box); }
-    box.innerHTML = '<div class="upl-bar"><span></span></div><div class="upl-msg small"></div>';
+    let box = form.querySelector(".mcm-progress");
+    if (!box) { box = document.createElement("div"); box.className = "cds--progress-bar mcm-progress"; form.appendChild(box); }
+    box.classList.remove("err");
+    box.innerHTML = '<div class="cds--progress-bar__label"><span class="cds--progress-bar__label-text">Uploading</span></div>' +
+      '<div class="cds--progress-bar__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="cds--progress-bar__bar" style="transform:scaleX(0)"></div></div>' +
+      '<div class="cds--progress-bar__helper-text" aria-live="polite"></div>';
+    const bar = box.querySelector(".cds--progress-bar__bar"), track = box.querySelector(".cds--progress-bar__track"),
+      label = box.querySelector(".cds--progress-bar__label-text"), help = box.querySelector(".cds--progress-bar__helper-text");
     return {
-      bar: box.querySelector(".upl-bar span"), msg: box.querySelector(".upl-msg"),
-      set(p, text) { this.bar.style.width = Math.round(p * 100) + "%"; this.msg.textContent = text; },
-      fail(text) { box.classList.add("err"); this.msg.textContent = text; }
+      set(p, title, text) { bar.style.transform = "scaleX(" + p + ")"; track.setAttribute("aria-valuenow", Math.round(p * 100)); label.textContent = title; help.textContent = text; },
+      fail(text) { box.classList.add("err"); label.textContent = "Upload failed"; help.textContent = text; }
     };
   }
 
   async function submit(form) {
-    const input = form.querySelector('input[type=file]');
-    const files = Array.from(input.files || []);
-    const btn = form.querySelector('button[type=submit]');
-    if (!files.length) return;
+    const files = Array.from(form.querySelector("input[type=file]").files || []);
+    const btn = form.querySelector("button[type=submit]");
     const u = ui(form);
+    if (!files.length) { u.fail("Choose at least one file first."); return; }
     btn.disabled = true;
     try {
+      if (files.length > MAX_FILES) throw new Error("Upload at most " + MAX_FILES + " files at a time.");
+      const big = files.find(f => f.size > MAX_FILE);
+      if (big) throw new Error(big.name + " is " + fmt(big.size) + ". The limit is " + fmt(MAX_FILE) + " per file.");
       const start = await call("/uploads", { method: "POST" });
-      if (files.length > start.max_files) throw new Error("Upload at most " + start.max_files + " files at a time.");
-      const big = files.find(f => f.size > start.max_file_bytes);
-      if (big) throw new Error(big.name + " is " + fmt(big.size) + ". The limit is " + fmt(start.max_file_bytes) + " per file.");
       const total = files.reduce((a, f) => a + f.size, 0) || 1;
       let sent = 0, done = 0;
       const plan = files.map(f => ({ f, n: Math.max(1, Math.ceil(f.size / CHUNK)) }));
-      // up to 3 files in parallel, chunks of one file in order
       const queue = plan.slice();
       async function worker() {
         while (queue.length) {
@@ -222,20 +166,20 @@
             const q = new URLSearchParams({ name: f.name, i: String(i), n: String(n) });
             await call("/uploads/" + start.sid + "/chunk?" + q, { method: "PUT", body: part, headers: { "Content-Type": "application/octet-stream" } });
             sent += part.size;
-            u.set(0.9 * sent / total, "Uploading " + (done + 1) + " of " + files.length + " files · " + fmt(sent) + " of " + fmt(total));
+            u.set(0.9 * sent / total, "Uploading", (done + 1) + " of " + files.length + " files · " + fmt(sent) + " of " + fmt(total));
           }
           done++;
         }
       }
       await Promise.all([worker(), worker(), worker()]);
-      u.set(0.92, "All " + files.length + " files received. The credit agents are reviewing the file (with Gemini this can take a minute or two)…");
+      u.set(0.92, "Reviewing", "All " + files.length + " files received. The credit agents are reviewing the file; with Gemini this can take a minute or two.");
       const body = { files: plan.map(p => ({ name: p.f.name, size: p.f.size, chunks: p.n })) };
       if (form.dataset.parent) body.parent_run_id = form.dataset.parent;
       const res = await call("/uploads/" + start.sid + "/finish", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }, 1);
-      u.set(1, "Done. Opening the report…");
+      u.set(1, "Done", "Opening the case…");
       window.location.href = res.url;
     } catch (e) {
-      u.fail("Upload failed: " + e.message);
+      u.fail(e.message);
       btn.disabled = false;
     }
   }

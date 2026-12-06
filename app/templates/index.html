@@ -1,47 +1,83 @@
 {% extends "base.html" %}
+{% from "_ui.html" import rec_tag, grade_tag, human_tag, notify, uploader %}
 {% block body %}
-{% if mode == "offline" %}
-<div class="banner"><b>Demo mode:</b> no Gemini key is set, so only the demo text formats in <code>samples/</code> can be read. Set <code>GEMINI_API_KEY</code> (or Vertex AI) to read real PDFs and photos. Use dummy data only until EFL IT and compliance approve.</div>
-{% endif %}
-<div class="grid g2">
-  <div class="card">
-    <h2>New loan file</h2>
-    <p class="muted small">Upload everything sales has (up to 40 files, 20 MB each): application, PAN, Aadhaar (masked), GST certificate, bank statement, bureau report, ITR/financials, EPC quotation, electricity bills, property proof, margin receipt. PDF, photos or Excel.</p>
-    <form method="post" action="/cases" enctype="multipart/form-data" data-chunked>
-      <input type="file" name="files" multiple required>
-      <p><button class="btn" type="submit">Run the credit agents</button></p>
-    </form>
+<div class="mcm-page-head">
+  <div>
+    <p class="mcm-sub">Rooftop solar loans · credit review</p>
+    <h1>Worklist</h1>
   </div>
-  <div class="card">
-    <h2>Try a sample file</h2>
-    <p class="muted small">Fictional borrowers, built to show each kind of outcome.</p>
-    {% for s in samples %}
-      <form method="post" action="/cases/sample/{{ s }}" style="display:inline"><button class="btn ghost" type="submit">{{ {"case_a_good":"Good borrower","case_b_pending":"Incomplete file","case_c_decline":"Fraud pattern","case_d_tampered":"Edited documents"}.get(s, s.replace('_',' ')) }}</button></form>
-    {% endfor %}
-    <div class="grid g4" style="margin-top:16px">
-      <div class="kpi"><b>{{ stats.runs }}</b><span>files reviewed</span></div>
-      <div class="kpi"><b>{{ stats.judged }}</b><span>with a human decision</span></div>
-      <div class="kpi"><b>{{ stats.agree_pct if stats.agree_pct is not none else "–" }}{% if stats.agree_pct is not none %}%{% endif %}</b><span>human agreed with AI</span></div>
+  <div class="mcm-actions"><a class="cds--btn cds--btn--primary" href="#new-case">New case</a></div>
+</div>
+
+{% if mode == "offline" %}
+  {{ notify("info", "Document reading is off.", "No Gemini key is set, so only the demo files in samples/ can be read. Use dummy data only until EFL IT and compliance approve.") }}
+{% endif %}
+
+<div class="mcm-kpis" role="list">
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ stats.runs }}</div><div class="k">Cases</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ counts.decide }}</div><div class="k">Awaiting credit decision</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ counts.docs }}</div><div class="k">Waiting for documents</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ stats.judged }}</div><div class="k">Decided by credit</div></div>
+  <div class="mcm-kpi" role="listitem"><div class="v">{{ stats.agree_pct if stats.agree_pct is not none else "–" }}{% if stats.agree_pct is not none %}%{% endif %}</div><div class="k">human agreed with AI</div></div>
+</div>
+
+<section class="mcm-section" aria-labelledby="queue-title">
+  <div class="cds--data-table-container">
+    <div class="cds--data-table-header">
+      <h2 class="cds--data-table-header__title" id="queue-title">Case queue</h2>
+      <p class="cds--data-table-header__description">Latest version of each case. Open a case to see every hat's findings and record the credit decision.</p>
+    </div>
+    <nav class="mcm-filters" aria-label="Filter cases">
+      {% for key, v in views.items() %}
+        <a href="/?view={{ key }}" {% if key == view %}aria-current="page"{% endif %}>{{ v[0] }} ({{ counts[key] }})</a>
+      {% endfor %}
+    </nav>
+    {% if runs %}
+    <table class="cds--data-table cds--data-table--md cds--data-table--zebra" aria-labelledby="queue-title">
+      <thead><tr>
+        <th scope="col"><div class="cds--table-header-label">Borrower</div></th>
+        <th scope="col"><div class="cds--table-header-label">AI recommendation</div></th>
+        <th scope="col"><div class="cds--table-header-label">Grade</div></th>
+        <th scope="col" class="mcm-num"><div class="cds--table-header-label">Amount</div></th>
+        <th scope="col" class="mcm-hide-sm"><div class="cds--table-header-label">Approver</div></th>
+        <th scope="col" class="mcm-num"><div class="cds--table-header-label">Docs pending</div></th>
+        <th scope="col"><div class="cds--table-header-label">Credit decision</div></th>
+        <th scope="col" class="mcm-hide-sm"><div class="cds--table-header-label">Updated (UTC)</div></th>
+      </tr></thead>
+      <tbody>
+      {% for r in runs %}
+        <tr>
+          <td><a class="cds--link" href="/cases/{{ r.run_id }}">{{ r.borrower }}</a><div class="mcm-code">v{{ r.version }} · {{ r.run_id }}</div></td>
+          <td>{{ rec_tag(r.ai) }}</td>
+          <td>{{ grade_tag(r.grade) }}</td>
+          <td class="mcm-num">{{ r.amount|inr if r.amount else "–" }}</td>
+          <td class="mcm-hide-sm">{{ r.approver or "–" }}</td>
+          <td class="mcm-num">{% if r.pending %}<a class="cds--link" href="/cases/{{ r.run_id }}/sales">{{ r.pending }}</a>{% else %}–{% endif %}</td>
+          <td>{{ human_tag(r.human, r.agrees) }}</td>
+          <td class="mcm-hide-sm mcm-small">{{ r.created_at[:16].replace('T',' ') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="mcm-empty">No cases in this view. Start one below, or try a sample file.</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="mcm-section" id="new-case" aria-labelledby="new-title">
+  <h2 id="new-title">New case</h2>
+  <div class="mcm-grid mcm-grid-2">
+    <div class="cds--tile mcm-tile">
+      {{ uploader("Upload the loan file", "Everything from the EPC or sales: application, PAN, Aadhaar (masked), GST certificate, bank statement, bureau report, ITR/financials, EPC quotation, electricity bills, property proof, margin receipt.", "Run the credit agents") }}
+    </div>
+    <div class="cds--tile mcm-tile mcm-samples">
+      <h3>Try a sample file</h3>
+      <p class="mcm-small mcm-muted">Fictional borrowers, built to show each kind of outcome.</p>
+      {% for s in samples %}
+        <form method="post" action="/cases/sample/{{ s }}" style="display:inline"><button class="cds--btn cds--btn--tertiary" type="submit">{{ {"case_a_good":"Good borrower","case_b_pending":"Incomplete file","case_c_decline":"Fraud pattern","case_d_tampered":"Edited documents"}.get(s, s.replace('_',' ')) }}</button></form>
+      {% endfor %}
     </div>
   </div>
-</div>
-<div class="card">
-  <h2>Recent files</h2>
-  {% if runs %}
-  <table>
-    <tr><th>When (UTC)</th><th>Borrower</th><th>Version</th><th>AI recommendation</th><th>Grade</th><th>Docs pending</th><th>Credit decision</th></tr>
-    {% for r in runs %}
-    <tr>
-      <td class="small">{{ r.created_at[:16].replace('T',' ') }}</td>
-      <td><a href="/cases/{{ r.run_id }}">{{ r.borrower }}</a></td>
-      <td>v{{ r.version }}</td>
-      <td>{{ r.ai.replace('_',' ') }}</td>
-      <td>{{ r.grade or "–" }}</td>
-      <td>{% if r.pending %}<a href="/cases/{{ r.run_id }}/sales">{{ r.pending }}</a>{% else %}–{% endif %}</td>
-      <td>{% if r.human %}{{ r.human.replace('_',' ') }} {% if r.agrees %}✓{% else %}✗ override{% endif %}{% else %}<span class="muted">awaiting review</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  {% else %}<p class="muted">No files yet.</p>{% endif %}
-</div>
+</section>
 {% endblock %}

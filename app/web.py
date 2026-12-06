@@ -13,6 +13,7 @@ import markdown as md
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .config import ROOT, settings
@@ -28,7 +29,8 @@ MAX_FILES = 40
 SAMPLES = ROOT / "samples"
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
-app = FastAPI(title="My Credit Manager", version="0.1")
+app = FastAPI(title="My Credit Manager", version="0.6")
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 from .agents.base import inr as _inr  # noqa: E402
 TEMPLATES.env.filters["inr"] = _inr
 
@@ -157,11 +159,23 @@ def health_gemini():
     return res
 
 
+VIEWS = {
+    "all": ("All cases", lambda r: True),
+    "decide": ("Awaiting credit decision", lambda r: not r["human"] and r["ai"] != "PENDING_DOCUMENTS"),
+    "docs": ("Waiting for documents", lambda r: not r["human"] and r["ai"] == "PENDING_DOCUMENTS"),
+    "decided": ("Decided", lambda r: bool(r["human"])),
+}
+
+
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, user: str = Depends(auth)):
-    runs = list_runs()
+def home(request: Request, view: str = "all", user: str = Depends(auth)):
+    runs = list_runs(limit=200)
+    view = view if view in VIEWS else "all"
+    counts = {k: sum(1 for r in runs if f(r)) for k, (_, f) in VIEWS.items()}
+    shown = [r for r in runs if VIEWS[view][1](r)]
     return TEMPLATES.TemplateResponse(request, "index.html", {
-        "samples": _samples(), "runs": runs, "stats": _stats(runs), "mode": settings.resolved_mode(), "user": user})
+        "samples": _samples(), "runs": shown, "all_runs": runs, "stats": _stats(runs), "mode": settings.resolved_mode(),
+        "user": user, "view": view, "views": VIEWS, "counts": counts, "active": "worklist"})
 
 
 async def _collect(files: list[UploadFile]) -> list[tuple[str, bytes]]:
@@ -193,6 +207,13 @@ def sample_case(name: str, user: str = Depends(auth)):
     return RedirectResponse(f"/cases/{run.run_id}", status_code=303)
 
 
+def _borrower(run) -> str:
+    for doc in run.documents:
+        if doc.doc_type.value == "loan_application" and doc.fields.get("entity_name"):
+            return str(doc.fields["entity_name"])
+    return "Unnamed borrower"
+
+
 SEV_ORDER = [Severity.CRITICAL, Severity.RED, Severity.AMBER, Severity.INFO, Severity.GREEN]
 
 
@@ -208,7 +229,7 @@ def view_case(request: Request, run_id: str, user: str = Depends(auth)):
     stages = [(st, STAGE_TITLES[st], [r for r in run.reports if r.stage == st and (r.findings or r.metrics.get("people_map"))])
               for st in ("before", "during", "after")]
     return TEMPLATES.TemplateResponse(request, "report.html", {
-        "run": run, "msg": msg, "counts": counts, "user": user, "stages": stages,
+        "run": run, "msg": msg, "counts": counts, "user": user, "stages": stages, "borrower": _borrower(run), "active": "worklist",
         "history": history(run_id), "newer": children(run_id),
         "wa": "https://wa.me/?text=" + quote(msg), "mail": "mailto:?subject=" + quote("Documents needed: loan file") + "&body=" + quote(msg),
         "cam_html": md.markdown(run.cam_markdown, extensions=["tables"]),
@@ -230,7 +251,7 @@ def sales_view(request: Request, run_id: str, user: str = Depends(auth)):
         raise HTTPException(404, "Case not found")
     run, msg = loaded
     return TEMPLATES.TemplateResponse(request, "sales.html", {
-        "run": run, "msg": msg, "user": user, "newer": children(run_id),
+        "run": run, "msg": msg, "user": user, "newer": children(run_id), "borrower": _borrower(run), "active": "worklist",
         "wa": "https://wa.me/?text=" + quote(msg), "mail": "mailto:?subject=" + quote("Documents needed: loan file") + "&body=" + quote(msg)})
 
 
@@ -246,6 +267,14 @@ def cam_md(run_id: str, user: str = Depends(auth)):
 def decide_case(run_id: str, decision: str = Form(...), notes: str = Form(""), user: str = Depends(auth)):
     if decision not in ("approve", "approve_with_conditions", "decline", "return_to_sales"):
         raise HTTPException(400, "Unknown decision")
+    loaded = load_run(run_id)
+    if not loaded:
+        raise HTTPException(404)
+    ai = loaded[0].decision.recommendation.value
+    agrees = {"approve": ai in ("APPROVE", "APPROVE_WITH_CONDITIONS"), "approve_with_conditions": ai in ("APPROVE", "APPROVE_WITH_CONDITIONS"),
+              "decline": ai == "DECLINE", "return_to_sales": ai == "PENDING_DOCUMENTS"}[decision]
+    if not agrees and not notes.strip():
+        raise HTTPException(400, "A reason is required when your decision differs from the AI recommendation.")
     if not record_human(run_id, HumanDecision(reviewer=user, decision=decision, notes=notes[:4000])):
         raise HTTPException(404)
     return RedirectResponse(f"/cases/{run_id}#decision", status_code=303)

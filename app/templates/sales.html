@@ -1,31 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Sales · documents needed{% endblock %}
+{% from "_ui.html" import rec_tag, notify, uploader %}
+{% block title %}Sales · {{ borrower }} · My Credit Manager{% endblock %}
 {% block body %}
 {% set pending = run.requests|selectattr("status","equalto","requested")|list %}
 {% set now_needed = pending|rejectattr("pre_disbursal")|list %}
-{% if newer %}<div class="banner">This file has a newer version. <a href="/cases/{{ newer }}/sales">Open the latest →</a></div>{% endif %}
-<div class="card rec-{{ run.decision.recommendation.value }}">
-  <div class="muted small">For sales · version {{ run.version }}</div>
-  <h1>{% if now_needed %}{{ now_needed|length }} document(s) needed now{% elif pending %}Nothing needed now · {{ pending|length }} before disbursal{% else %}Nothing pending from sales{% endif %}</h1>
-  <p class="muted">{{ msg.splitlines()[0] if msg else "" }} · status: {{ run.decision.recommendation.value.replace('_',' ').lower() }}</p>
+{% set later = pending|selectattr("pre_disbursal")|list %}
+{% set got = run.requests|selectattr("status","equalto","received")|list %}
+
+<nav class="cds--breadcrumb cds--breadcrumb--no-trailing-slash" aria-label="Breadcrumb" style="margin-top:1rem">
+  <div class="cds--breadcrumb-item"><a class="cds--link" href="/">Worklist</a></div>
+  <div class="cds--breadcrumb-item"><a class="cds--link" href="/cases/{{ run.run_id }}">{{ borrower }}</a></div>
+  <div class="cds--breadcrumb-item"><span class="cds--link" aria-current="page">Sales</span></div>
+</nav>
+
+{% if newer %}{% call notify("info", "This case has a newer version.") %}<a class="cds--link" href="/cases/{{ newer }}/sales">Open the latest</a>{% endcall %}{% endif %}
+
+<div class="mcm-object-head" style="margin-top:1rem">
+  <p class="mcm-sub">For sales · version {{ run.version }}</p>
+  <h1 style="font-size:1.75rem;font-weight:400;margin:.25rem 0 .5rem">{% if now_needed %}{{ now_needed|length }} document(s) needed now{% elif pending %}Nothing needed now · {{ pending|length }} before disbursal{% else %}Nothing pending from sales{% endif %}</h1>
+  <div>{{ borrower }} · {{ rec_tag(run.decision.recommendation.value) }}</div>
 </div>
-<div class="grid g2">
-  <div class="card">
-    <h2>Collect from the customer</h2>
+
+<div class="mcm-grid mcm-grid-2">
+  <div class="cds--tile mcm-tile">
+    <h3>Collect from the customer</h3>
     {% if pending %}
-    <ul class="flags">{% for r in pending %}<li><span class="pill {{ 'sev-info' if r.pre_disbursal else 'sev-amber' }}">{{ "LATER" if r.pre_disbursal else "NEEDED" }}</span><div>{{ r.item }}<div class="small muted">asked {{ r.requested_at[:10] }}</div></div></li>{% endfor %}</ul>
-    <p><a class="btn" href="{{ wa }}" target="_blank" rel="noopener">Send list on WhatsApp</a> <a class="btn ghost" href="{{ mail }}">Email</a></p>
-    {% else %}<p class="muted">All requested documents are in.</p>{% endif %}
-    {% set got = run.requests|selectattr("status","equalto","received")|list %}
-    {% if got %}<h3 style="margin-top:14px">Already received</h3><ul class="small">{% for r in got %}<li>✓ {{ r.item }}</li>{% endfor %}</ul>{% endif %}
+    <div class="cds--data-table-container">
+      <table class="cds--data-table cds--data-table--sm cds--data-table--zebra" aria-label="Documents to collect">
+        <thead><tr><th scope="col"><div class="cds--table-header-label">Document</div></th><th scope="col"><div class="cds--table-header-label">When</div></th></tr></thead>
+        <tbody>{% for r in now_needed + later %}<tr><td>{{ r.item }}<div class="mcm-small mcm-muted">asked {{ r.requested_at[:10] }}</div></td>
+          <td>{% if r.pre_disbursal %}<span class="cds--tag cds--tag--blue mcm-tag"><span class="cds--tag__label">Before disbursal</span></span>{% else %}<span class="cds--tag cds--tag--amber mcm-tag"><span class="cds--tag__label">Needed now</span></span>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="mcm-actions"><a class="cds--btn cds--btn--primary" href="{{ wa }}" target="_blank" rel="noopener">Send list on WhatsApp</a> <a class="cds--btn cds--btn--tertiary" href="{{ mail }}">Email</a></div>
+    {% else %}<p class="mcm-muted">All requested documents are in.</p>{% endif %}
+    {% if got %}<h3 style="margin-top:1.5rem">Already received</h3><ul>{% for r in got %}<li>{{ r.item }}</li>{% endfor %}</ul>{% endif %}
   </div>
-  <div class="card">
-    <h2>Upload what you've collected</h2>
-    <p class="muted small">The credit agents re-check the whole file as soon as you upload, and this list updates.</p>
-    <form method="post" action="/cases/{{ run.run_id }}/documents" enctype="multipart/form-data" data-chunked data-parent="{{ run.run_id }}">
-      <input type="file" name="files" multiple required>
-      <p><button class="btn" type="submit">Upload &amp; re-check</button></p>
-    </form>
+  <div class="cds--tile mcm-tile">
+    {{ uploader("Upload what you've collected", "The credit agents re-check the whole case as soon as you upload, and this list updates.", "Upload & re-check", parent=run.run_id, action="/cases/" ~ run.run_id ~ "/documents") }}
   </div>
 </div>
 {% endblock %}

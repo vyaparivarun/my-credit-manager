@@ -14,7 +14,7 @@ class FinancialsAgent(Agent):
         fin = ctx.first(D.FINANCIALS)
         years = sorted((fin.fields.get("years") or []) if fin else [], key=lambda y: str(y.get("fy")))
         need = ctx.t("financials", "years_required")
-        if len(years) < need:
+        if 0 < len(years) < need:   # none on file is already requested by the document checklist
             r.missing_docs.append(f"ITR / audited financials for the last {need} years ({len(years)} on file)")
         if not years:
             r.summary = "No financials on file; DSCR not computed."

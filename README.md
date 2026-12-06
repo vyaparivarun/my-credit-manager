@@ -5,10 +5,18 @@ Sales uploads the file. Six specialist agents check it, fixed policy rules turn 
 recommendation, and a supervisor agent drafts the credit appraisal memo (CAM). A credit manager makes
 the final call, and every override is logged.
 
-> **Status: v0.4 demo.** All eight source checks are built and tested against a TEST server with
+> **Status: v0.6 demo.** All eight source checks are built and tested against a TEST server with
 > fictional data. None is connected to a real government, bank or bureau source until EFL plugs in its vendor keys.
 > The credit policy in `policy/solar_rooftop_v0.yaml` is a placeholder,
 > not EFL's. Use dummy data only until EFL credit, IT/infosec and compliance approve.
+
+## Design system
+
+IBM Carbon (official `@carbon/styles` v1.121, self-hosted in `app/static/carbon/`, Apache-2.0) with the g10
+theme and IBM Plex. Layout follows SAP Fiori patterns for approval work: a **worklist** (case queue with
+filters), an **object page** per case (header with key figures, anchor bar, one section per hat), and an
+**approval section** showing the approving authority. Overrides of the AI need a written reason.
+Accessibility is checked with axe-core in `tests/e2e/browser_test.py` (no serious or critical issues).
 
 ## Hosted demo
 

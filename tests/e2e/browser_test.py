@@ -32,7 +32,9 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    failed_requests = []
+    pg.on("requestfailed", lambda r: failed_requests.append(r.url))
     statuses = []
     pg.on("response", lambda r: statuses.append((r.request.method, r.url, r.status)))
 
@@ -73,10 +75,28 @@ with sync_playwright() as p:
     pg.goto(BASE + "/")
     pg.set_input_files("form[data-chunked] input[type=file]", ["/tmp/e2e-files/too_big.pdf"])
     pg.click("form[data-chunked] button[type=submit]")
-    pg.wait_for_selector(".upl.err", timeout=20000)
-    msg = pg.inner_text(".upl-msg")
+    pg.wait_for_selector(".mcm-progress.err", timeout=20000)
+    msg = pg.inner_text(".mcm-progress .cds--progress-bar__helper-text")
     check("too-big file: clear error, stays on page", "limit is 20.0 MB" in msg and pg.url.rstrip("/") == BASE, msg)
     pg.screenshot(path="/tmp/e2e/4_too_big.png")
+
+    # 4b. Record a decision on the case (override needs a reason)
+    pg.goto(url1)
+    pg.select_option("#decision-select", "decline")
+    pg.fill("#decision-notes", "Browser test: scan unreadable")
+    pg.click("#decision button[type=submit]")
+    pg.wait_for_load_state("networkidle")
+    check("decision recorded and shown in history", "Browser test: scan unreadable" in pg.content())
+
+    # 4c. Accessibility (axe-core) on the worklist and a case page
+    axe = "/tmp/axe.min.js"
+    if os.path.exists(axe):
+        for name, url in [("worklist", BASE + "/"), ("case page", url1), ("sales page", url2 + "/sales")]:
+            pg.goto(url)
+            pg.hover("tbody tr") if pg.query_selector("tbody tr") else None   # audit the hovered-row state too
+            pg.add_script_tag(path=axe)
+            res = pg.evaluate("async () => (await axe.run(document, {resultTypes: ['violations']})).violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => v.id + ' (' + v.nodes.length + ')')")
+            check(f"accessibility: no serious/critical axe issues on {name}", not res, "; ".join(res))
 
     # 5. Mobile layout of the upload progress
     m = b.new_page(viewport={"width": 390, "height": 844})
@@ -87,6 +107,8 @@ with sync_playwright() as p:
     check("mobile: upload works", "/cases/" in m.url)
     b.close()
 
+ext = [u for u in failed_requests if not u.startswith("https://1.www.s81c.com/common/carbon/plex/")]
+check("only IBM's font CDN failed to load (blocked in this sandbox)", not ext, "; ".join(ext[:3]))
 check("no JavaScript errors in the browser", not errors, "; ".join(errors[:3]))
 failed = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
