@@ -10,6 +10,16 @@ the final call, and every override is logged.
 > The credit policy in `policy/solar_rooftop_v0.yaml` is a placeholder,
 > not EFL's. Use dummy data only until EFL credit, IT/infosec and compliance approve.
 
+## Hosted demo
+
+- **URL:** https://my-credit-manager.vercel.app (login required; user and password are in the Vercel
+  project's `MCM_BASIC_AUTH` environment variable)
+- **Deploys:** every push to `main` on this repo deploys to production on Vercel (region `bom1`, Mumbai).
+- **Storage:** cases and uploaded files go to a **private** Vercel Blob store (`my-credit-manager-cases`).
+- **Data:** fictional test data only (`MCM_SOURCES=mock`, `MCM_LLM_MODE=offline`). Real customer data
+  belongs on EFL's own infrastructure after IT and compliance approval. Vercel's Hobby plan is for
+  non-commercial use; move to Vercel Pro or EFL hosting before any business use.
+
 ## How it works: one agent per hat a credit manager wears
 
 A **supervisor** walks every file through the hats in order, times each step and logs it
