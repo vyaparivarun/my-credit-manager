@@ -89,3 +89,8 @@ def test_only_real_samples_listed(client):
     page = client.get("/").text
     assert "/cases/sample/__pycache__" not in page and "/cases/sample/case_a_good" in page
     assert client.post("/cases/sample/__pycache__").status_code == 404
+
+
+def test_gemini_health_when_off(client):
+    r = client.get("/health/gemini").json()
+    assert r["ok"] is False and "off" in r["reason"]

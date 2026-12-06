@@ -82,6 +82,32 @@ def health():
             "storage": make_store(settings.runs_dir).kind}
 
 
+_GEMINI_CHECK: dict = {"at": 0.0, "result": None}
+
+
+@app.get("/health/gemini")
+def health_gemini():
+    """Sends Gemini one tiny prompt to confirm the key and model work. Cached 10 minutes to limit cost."""
+    import time
+    if _GEMINI_CHECK["result"] and time.time() - _GEMINI_CHECK["at"] < 600:
+        return {**_GEMINI_CHECK["result"], "cached": True}
+    if settings.resolved_mode() != "gemini":
+        return {"ok": False, "reason": "Gemini is off (MCM_LLM_MODE / GEMINI_API_KEY)"}
+    from . import llm
+    t = time.time()
+    try:
+        out = llm.generate_json('Return exactly this JSON: {"status": "ok"}')
+        res = {"ok": out.get("status") == "ok", "model": settings.gemini_model, "ms": int((time.time() - t) * 1000)}
+    except Exception as e:
+        msg = str(e)
+        key = settings.gemini_api_key or ""
+        if key:
+            msg = msg.replace(key, "***")
+        res = {"ok": False, "model": settings.gemini_model, "error": f"{type(e).__name__}: {msg[:300]}"}
+    _GEMINI_CHECK.update(at=time.time(), result=res)
+    return res
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, user: str = Depends(auth)):
     runs = list_runs()
